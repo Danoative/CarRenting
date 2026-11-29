@@ -1,0 +1,10 @@
+{
+  "name": "car-rental-backend-skeleton",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend handoff scaffold for the Velora car rental frontend.",
+  "scripts": {
+    "dev": "node src/server.js",
+    "start": "node src/server.js"
+  }
+}
