@@ -4,6 +4,7 @@ const pool = require("./db");
 
 const express = require("express");
 const registerRouter = require("./auth/register");
+const { error } = require("node:console");
 
 const PORT = Number(process.env.PORT || 4000);
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
@@ -138,9 +139,56 @@ const server = http.createServer(async (request, response) => {
 
   if (request.method === "GET" && request.url.split("?")[0] === "/api/cars") {
     try {
-      const [rows] = await pool.query(
-        `SELECT id, model, car_type, license_plate, parking_area, daily_rate, status, seats, fuel, transmission
-         FROM cars`,
+      // Read filters from the request URL.
+      const url = new URL(request.url, "http://localhost");
+      const status = url.searchParams.get("status") || "ALL";
+      const area = url.searchParams.get("area") || "ALL";
+
+      const search = (url.searchParams.get("search") || "").trim();
+
+      // Map public sort options to SQL clauses controlled by the server.
+      const sortOptions = new Map([
+        ["id_asc", "id ASC"],
+        ["price_asc", "daily_rate ASC, id ASC"],
+        ["price_desc", "daily_rate DESC, id ASC"],
+      ]);
+      const sort = url.searchParams.get("sort") ?? "id_asc";
+      const orderBy = sortOptions.get(sort);
+
+      if (!orderBy) {
+        sendJson(response, 400, {
+          error: "INVALID_SORT",
+          message: "Sort must be id_asc, price_asc, or price_desc.",
+        });
+        return;
+      }
+
+      const allowedStatuses = ["ALL", "AVAILABLE", "RENTED", "MAINTENANCE"];
+      const allowedAreas = ["ALL", "A1", "B1"];
+
+      // Reject filter values that the application does not support.
+      if (!allowedStatuses.includes(status) || !allowedAreas.includes(area)) {
+        sendJson(response, 400, {
+          error: "INVALID_FILTER",
+          message: "Status or parking area is invalid.",
+        });
+        return;
+      }
+
+      // Use placeholders for values supplied by the client.
+      const [rows] = await pool.execute(
+        `SELECT id, model, car_type, license_plate, parking_area,
+                daily_rate, status, seats, fuel, transmission
+         FROM cars
+         WHERE (? = 'ALL' OR status = ?)
+           AND (? = 'ALL' OR parking_area = ?)
+           AND (
+              id LIKE CONCAT('%', ?, '%')
+              OR model LIKE CONCAT('%', ?, '%')
+              OR license_plate LIKE CONCAT('%', ?, '%')
+              )
+          ORDER BY ${orderBy}`,
+        [status, status, area, area, search, search, search],
       );
 
       const cars = rows.map((row) => ({
@@ -189,6 +237,61 @@ const server = http.createServer(async (request, response) => {
       });
     });
 
+    return;
+  }
+
+  // Match a request for one car, such as GET /api/cars/CAR-001.
+  const carDetailMatch = request.url
+    .split("?")[0]
+    .match(/^\/api\/cars\/([^/]+)$/);
+
+  if (request.method === "GET" && carDetailMatch) {
+    const carId = carDetailMatch[1];
+
+    try {
+      // Pass the car ID as a query parameter.
+      const [rows] = await pool.execute(
+        `SELECT id, model, car_type, license_plate, parking_area,
+                daily_rate, status ,seats, fuel, transmission
+         FROM cars
+         WHERE id = ?`,
+        [carId],
+      );
+
+      // Return 404 when the requested car does not exist.
+      if (rows.length === 0) {
+        sendJson(response, 404, {
+          error: "CAR_NOT_FOUND",
+          message: "Car not found.",
+        });
+        return;
+      }
+
+      const row = rows[0];
+
+      // Return the same car fields by the list API.
+      const car = {
+        id: row.id,
+        model: row.model,
+        type: row.car_type,
+        plate: row.license_plate,
+        area: row.parking_area,
+        rate: Number(row.daily_rate),
+        status: row.status,
+        seats: rows.seats,
+        fuel: row.fuel,
+        transmission: row.transmission,
+      };
+
+      sendJson(response, 200, car);
+    } catch (error) {
+      console.error("Failed to load car:", error.code || error.message);
+
+      sendJson(response, 500, {
+        error: "DATABASE_ERROR",
+        message: "Could not load the car.",
+      });
+    }
     return;
   }
 
