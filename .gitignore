@@ -1,0 +1,3 @@
+# Ignore local credentials and installed dependencies.
+.env
+node_modules/
