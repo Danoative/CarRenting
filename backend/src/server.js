@@ -3,7 +3,17 @@ const http = require("node:http");
 const pool = require("./db");
 
 const express = require("express");
-const registerRouter = require("./auth/register");
+
+// Load the function that looks up a user from the session cookie.
+const { getSession } = require("./auth/session");
+
+const carRoutes = require("./routes/carRoutes");
+const authRoutes = require("./routes/userRoutes");
+
+const adminRoutes = require("./routes/adminRoutes");
+
+const { requireTrustedOrigin } = require("./middleware/requireTrustedOrigin");
+
 const { error } = require("node:console");
 
 const PORT = Number(process.env.PORT || 4000);
@@ -115,9 +125,42 @@ function sendJson(response, status, body) {
 // Create the Express application used by the registration route.
 const authApp = express();
 
+// Check the origin before processing state-changing requests.
+authApp.use(requireTrustedOrigin(CLIENT_ORIGIN));
+
 // Parse JSON request bodies before passing them to the registration route.
 authApp.use(express.json({ limit: "16kb" }));
-authApp.use("/api/auth/register", registerRouter);
+
+// Register the car router before the Express error handler.
+authApp.use("/api/cars", carRoutes);
+
+authApp.use("/api", authRoutes);
+
+// Mount protected dashboard routes.
+authApp.use("/api/admin", adminRoutes);
+
+// Return a JSON error when the request body cannot be parsed.
+authApp.use((error, request, response, next) => {
+  if (error.type === "entity.parse.failed") {
+    return response.status(400).json({
+      error: "INVALID_JSON",
+      message: "The request body must contain valid JSON.",
+    });
+  }
+
+  if (error.type === "entity.too.large") {
+    return response.status(413).json({
+      error: "BODY_TOO_LARGE",
+      message: "The request body is too large.",
+    });
+  }
+
+  console.error("Request failed:", error.message);
+  return response.status(500).json({
+    error: "SERVER_ERROR",
+    message: "Could not process the request.",
+  });
+});
 
 const server = http.createServer(async (request, response) => {
   if (request.method === "OPTIONS") {
@@ -125,10 +168,12 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  //Send registration requests to Express.
+  // Forward authentication POST requests to the Express application
   if (
     request.method === "POST" &&
-    request.url.split("?")[0] === "/api/auth/register"
+    ["/api/auth/register", "/api/auth/login", "/api/auth/logout"].includes(
+      request.url.split("?")[0],
+    )
   ) {
     response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
@@ -138,105 +183,11 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (request.method === "GET" && request.url.split("?")[0] === "/api/cars") {
-    try {
-      // Read filters from the request URL.
-      const url = new URL(request.url, "http://localhost");
-      const status = url.searchParams.get("status") || "ALL";
-      const area = url.searchParams.get("area") || "ALL";
+    // Forward the car list request to the Express router.
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
 
-      const search = (url.searchParams.get("search") || "").trim();
-
-      // Map public sort options to SQL clauses controlled by the server.
-      const sortOptions = new Map([
-        ["id_asc", "id ASC"],
-        ["price_asc", "daily_rate ASC, id ASC"],
-        ["price_desc", "daily_rate DESC, id ASC"],
-      ]);
-      const sort = url.searchParams.get("sort") ?? "id_asc";
-      const orderBy = sortOptions.get(sort);
-
-      if (!orderBy) {
-        sendJson(response, 400, {
-          error: "INVALID_SORT",
-          message: "Sort must be id_asc, price_asc, or price_desc.",
-        });
-        return;
-      }
-
-      const allowedStatuses = ["ALL", "AVAILABLE", "RENTED", "MAINTENANCE"];
-      const allowedAreas = ["ALL", "A1", "B1"];
-
-      // Reject filter values that the application does not support.
-      if (!allowedStatuses.includes(status) || !allowedAreas.includes(area)) {
-        sendJson(response, 400, {
-          error: "INVALID_FILTER",
-          message: "Status or parking area is invalid.",
-        });
-        return;
-      }
-
-      // Use placeholders for values supplied by the client.
-      const [rows] = await pool.execute(
-        `SELECT id, model, car_type, license_plate, parking_area,
-                daily_rate, status, seats, fuel, transmission
-         FROM cars
-         WHERE (? = 'ALL' OR status = ?)
-           AND (? = 'ALL' OR parking_area = ?)
-           AND (
-              id LIKE CONCAT('%', ?, '%')
-              OR model LIKE CONCAT('%', ?, '%')
-              OR license_plate LIKE CONCAT('%', ?, '%')
-              )
-          ORDER BY ${orderBy}`,
-        [status, status, area, area, search, search, search],
-      );
-
-      const cars = rows.map((row) => ({
-        id: row.id,
-        model: row.model,
-        type: row.car_type,
-        plate: row.license_plate,
-        area: row.parking_area,
-        rate: Number(row.daily_rate),
-        status: row.status,
-        seats: row.seats,
-        fuel: row.fuel,
-        transmission: row.transmission,
-      }));
-
-      sendJson(response, 200, cars);
-    } catch (error) {
-      console.error("Failed to load cars:", error.code || error.message);
-
-      sendJson(response, 500, {
-        error: "DATABASE_ERROR",
-        message: "Could not load cars.",
-      });
-    }
-
-    // Return a JSON error when the request body cannot be parsed.
-    authApp.use((error, request, response, next) => {
-      if (error.type === "entity.parse.failed") {
-        return response.status(400).json({
-          error: "INVALID_JSON",
-          message: "The request body must contain valid JSON.",
-        });
-      }
-
-      if (error.type === "entity.too.large") {
-        return response.status(413).json({
-          error: "BODY_TOO_LARGE",
-          message: "The request body is too large.",
-        });
-      }
-
-      console.error("Request failed:", error.message);
-      return response.status(500).json({
-        error: "SERVER_ERROR",
-        message: "Could not process the request.",
-      });
-    });
-
+    authApp(request, response);
     return;
   }
 
@@ -246,52 +197,35 @@ const server = http.createServer(async (request, response) => {
     .match(/^\/api\/cars\/([^/]+)$/);
 
   if (request.method === "GET" && carDetailMatch) {
-    const carId = carDetailMatch[1];
+    // Set CORS headers before forwarding the request to Express.
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
 
-    try {
-      // Pass the car ID as a query parameter.
-      const [rows] = await pool.execute(
-        `SELECT id, model, car_type, license_plate, parking_area,
-                daily_rate, status ,seats, fuel, transmission
-         FROM cars
-         WHERE id = ?`,
-        [carId],
-      );
+    authApp(request, response);
+    return;
+  }
 
-      // Return 404 when the requested car does not exist.
-      if (rows.length === 0) {
-        sendJson(response, 404, {
-          error: "CAR_NOT_FOUND",
-          message: "Car not found.",
-        });
-        return;
-      }
+  // Return the user associated with a valid session cookie.
+  if (request.method === "GET" && request.url.split("?")[0] === "/api/me") {
+    // Forward the current-user request to the Express router.
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
 
-      const row = rows[0];
+    authApp(request, response);
+    return;
+  }
 
-      // Return the same car fields by the list API.
-      const car = {
-        id: row.id,
-        model: row.model,
-        type: row.car_type,
-        plate: row.license_plate,
-        area: row.parking_area,
-        rate: Number(row.daily_rate),
-        status: row.status,
-        seats: rows.seats,
-        fuel: row.fuel,
-        transmission: row.transmission,
-      };
+  if (
+    request.method === "GET" &&
+    ["/api/admin/summary", "/api/admin/users"].includes(
+      request.url.split("?")[0],
+    )
+  ) {
+    // Forward implemented dashboard routes to the protected router.
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
 
-      sendJson(response, 200, car);
-    } catch (error) {
-      console.error("Failed to load car:", error.code || error.message);
-
-      sendJson(response, 500, {
-        error: "DATABASE_ERROR",
-        message: "Could not load the car.",
-      });
-    }
+    authApp(request, response);
     return;
   }
 
