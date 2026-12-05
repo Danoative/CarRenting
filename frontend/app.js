@@ -1,0 +1,336 @@
+import { api } from "/api.js";
+
+const app = document.querySelector("#app");
+const modalRoot = document.querySelector("#modal-root");
+const toastRoot = document.querySelector("#toast-root");
+const THEME_KEY = "velora-theme";
+const MIN_RENTAL_HOURS = 2;
+
+const icons = {
+  arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3m10-3v3M4.5 9.5h15M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/></svg>',
+  chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg>',
+  close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8.4 8.4 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.3 8.5-8 10-4.7-1.5-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.3 2.3 4.7-4.8"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Zm7 15 .7 2.3L22 20l-2.3.7L19 23l-.7-2.3L16 20l2.3-.7L19 17Z"/></svg>',
+  user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.4 3.1-5 7-5s6.2 1.6 7 5"/></svg>',
+  logout: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4m5-4 4-3-4-3m4 3H9"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  car: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 1.5-5h11L19 15v4H5v-4Zm2-5 1.5-3h7L17 10M7 19v2m10-2v2M4 15h16"/><circle cx="7.5" cy="15.5" r="1"/><circle cx="16.5" cy="15.5" r="1"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+};
+
+const navItems = [
+  ["/homepage", "Overview"],
+  ["/rentalform", "Rent a car"],
+  ["/rentaldetails", "My reservation"]
+];
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[character]));
+}
+
+function formatMoney(value) {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(value || 0).replace("₫", "₫");
+}
+
+function formatDate(value, withTime = false) {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}) }).format(date);
+}
+
+function todayDateInput() {
+  const date = new Date();
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function currentPath() {
+  const path = window.location.pathname.replace(/\/$/, "");
+  return path || "/homepage";
+}
+
+function theme() {
+  return localStorage.getItem(THEME_KEY) || "light";
+}
+
+function setTheme(nextTheme) {
+  document.documentElement.dataset.theme = nextTheme;
+  localStorage.setItem(THEME_KEY, nextTheme);
+}
+
+function showToast(message, type = "info") {
+  const toast = document.createElement("div");
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `<span class="toast-dot"></span><span>${escapeHtml(message)}</span>`;
+  toastRoot.append(toast);
+  window.setTimeout(() => toast.remove(), 3600);
+}
+
+function routeTo(path) {
+  modalRoot.hidden = true;
+  modalRoot.innerHTML = "";
+  window.history.pushState({}, "", path);
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function shell(content, activePath = "/homepage") {
+  const user = api.getCurrentUser();
+  const isAdmin = user?.role === "ADMIN";
+  const isDark = theme() === "dark";
+  return `
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/homepage" data-route="/homepage" aria-label="Velora home">
+          <span class="brand-mark">V</span>
+          <span><strong>velora</strong><small>CAR RENTAL</small></span>
+        </a>
+        <button class="mobile-menu" data-action="toggle-menu" aria-label="Open navigation">${icons.menu}</button>
+        <nav class="main-nav" id="main-nav">
+          ${navItems.map(([path, label]) => `<a class="${activePath === path ? "is-active" : ""}" href="${path}" data-route="${path}">${label}</a>`).join("")}
+          ${isAdmin ? `<a class="${activePath === "/admindashboard" ? "is-active" : ""}" href="/admindashboard" data-route="/admindashboard">Admin dashboard</a>` : ""}
+        </nav>
+        <div class="topbar-actions">
+          <button class="icon-button theme-toggle" data-action="toggle-theme" aria-label="Switch theme">${isDark ? icons.sun : icons.moon}</button>
+          ${user ? `<button class="avatar-button" data-action="profile-menu" aria-label="Open account menu"><span>${escapeHtml((user.name || "V").slice(0, 1).toUpperCase())}</span><span class="avatar-name">${escapeHtml(user.name)}</span>${icons.chevron}</button>` : `<a class="button button-small button-outline" href="/login" data-route="/login">Log in</a><a class="button button-small" href="/registration" data-route="/registration">Get started ${icons.arrow}</a>`}
+        </div>
+      </header>
+      <main>${content}</main>
+      <footer class="site-footer">
+        <div><a class="brand footer-brand" href="/homepage" data-route="/homepage"><span class="brand-mark">V</span><span><strong>velora</strong><small>CAR RENTAL</small></span></a><p>Thoughtful rides for the moments that matter.</p></div>
+        <div class="footer-links"><a href="/rentalform" data-route="/rentalform">Book a car</a><a href="/cardetails" data-route="/cardetails">Fleet availability</a><a href="/rentaldetails" data-route="/rentaldetails">Your reservation</a></div>
+        <span class="footer-note">Frontend prototype · Backend-ready</span>
+      </footer>
+    </div>`;
+}
+
+function authShell(content) {
+  const isDark = theme() === "dark";
+  return `<div class="auth-layout"><div class="auth-visual"><a class="brand brand-light" href="/homepage" data-route="/homepage"><span class="brand-mark">V</span><span><strong>velora</strong><small>CAR RENTAL</small></span></a><div class="auth-visual-copy"><span class="eyebrow light-eyebrow">Move with intention</span><h1>Every trip starts with a better kind of <em>freedom.</em></h1><p>Clean cars, simple booking, and a human touch at every turn.</p><div class="auth-quote"><span class="quote-mark">“</span><p>Everything felt calm from pickup to drop-off.</p><small>— Minh Anh, Velora member</small></div></div></div><div class="auth-panel"><div class="auth-panel-top"><button class="icon-button theme-toggle" data-action="toggle-theme" aria-label="Switch theme">${isDark ? icons.sun : icons.moon}</button><a href="/homepage" data-route="/homepage">Back to home ${icons.arrow}</a></div>${content}</div></div>`;
+}
+
+function renderHome() {
+  return shell(`
+    <section class="hero-section section-wrap">
+      <div class="hero-copy"><span class="eyebrow">Car rental, considered</span><h1>Go further.<br /><em>Feel at home.</em></h1><p class="hero-lede">Reliable cars for spontaneous escapes, focused work trips, and every plan in between.</p><div class="hero-actions"><a class="button" href="/rentalform" data-route="/rentalform">Find your ride ${icons.arrow}</a><a class="text-link" href="/cardetails" data-route="/cardetails">Explore the fleet <span>↗</span></a></div><div class="hero-proof"><span class="proof-avatars"><i>MA</i><i>LT</i><i>QH</i><b>+2k</b></span><span>Trusted by thoughtful travelers<br /><strong>4.9 / 5 member rating</strong></span></div></div>
+      <div class="hero-art"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-car-card"><div class="hero-car-top"><span>FEATURED TODAY</span><span>01 / 04</span></div><div class="car-illustration hero-illustration car-sage"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div><div class="hero-car-footer"><div><small>AVAILABLE NOW</small><h3>Toyota Corolla Cross</h3></div><span class="arrow-round">${icons.arrow}</span></div></div><span class="floating-note note-one">${icons.shield}<span><strong>Inspected</strong><small>before every ride</small></span></span><span class="floating-note note-two">${icons.spark}<span><strong>Flexible</strong><small>pickup locations</small></span></span></div>
+    </section>
+    <section class="quick-search section-wrap"><div class="quick-search-label"><span class="eyebrow">Start here</span><strong>Find your next drive</strong></div><form id="quick-search-form" class="search-form"><label><span>Pickup location</span><select name="area"><option value="ALL">All parking areas</option><option value="A1">Parking A1</option><option value="B1">Parking B1</option></select></label><label><span>Pickup date</span><input type="date" name="date" value="${todayDateInput()}" /></label><label><span>Car type</span><select name="type"><option value="ALL">Any type</option><option>SUV</option><option>Sedan</option><option>MPV</option><option>Electric SUV</option></select></label><button class="button button-dark" type="submit">Search cars ${icons.arrow}</button></form></section>
+    <section class="section-wrap intro-section"><div class="section-heading"><span class="eyebrow">Why Velora</span><h2>Good journeys are made<br />of little details.</h2></div><div class="intro-grid"><article class="feature-card feature-card-dark"><div class="feature-number">01</div><div class="feature-icon">${icons.shield}</div><h3>Ready when you are</h3><p>Every car is checked, cleaned, and prepared before your pickup window.</p><a class="card-link" href="/cardetails" data-route="/cardetails">See availability ${icons.arrow}</a></article><article class="feature-card"><div class="feature-number">02</div><div class="feature-icon feature-icon-soft">${icons.calendar}</div><h3>Booking made easy</h3><p>Choose a car, confirm your time, and keep your whole trip in one place.</p><a class="card-link" href="/rentalform" data-route="/rentalform">Start a booking ${icons.arrow}</a></article><article class="feature-card feature-card-accent"><div class="feature-number">03</div><div class="feature-icon">${icons.spark}</div><h3>Support that feels human</h3><p>Need a change? Our simple rental details view keeps the next step clear.</p><a class="card-link" href="/rentaldetails" data-route="/rentaldetails">View your trip ${icons.arrow}</a></article></div></section>
+    <section class="section-wrap fleet-preview"><div class="section-heading heading-row"><div><span class="eyebrow">A considered fleet</span><h2>Pick the feeling<br />for your trip.</h2></div><a class="text-link" href="/cardetails" data-route="/cardetails">View all cars <span>↗</span></a></div><div class="fleet-grid">${fleetCard("Toyota Corolla Cross", "SUV · Hybrid", "980k", "sage", "CAR-001")} ${fleetCard("Honda City RS", "Sedan · Automatic", "720k", "coral", "CAR-003")} ${fleetCard("VinFast VF 8", "Electric SUV", "1.45m", "violet", "CAR-005")}</div></section>
+    <section class="statement-section"><div class="statement-inner"><span class="eyebrow light-eyebrow">For the road ahead</span><h2>A car should make the day<br /><em>feel lighter.</em></h2><a class="button button-light" href="/rentalform" data-route="/rentalform">Make a plan ${icons.arrow}</a></div></section>
+  `, "/homepage");
+}
+
+function fleetCard(name, details, price, accent, carId) {
+  return `<article class="fleet-card"><div class="fleet-card-top"><span class="status-pill status-available">Available</span><button class="icon-button mini" data-action="open-car" data-car-id="${carId}" aria-label="View ${escapeHtml(name)}">${icons.arrow}</button></div><div class="car-illustration car-${accent}"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div><div class="fleet-info"><div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(details)}</p></div><strong>${price}<small>/ day</small></strong></div></article>`;
+}
+
+function renderLogin() {
+  return authShell(`<div class="auth-form-wrap"><span class="eyebrow">Welcome back</span><h2>Log in to your<br /><em>next good trip.</em></h2><p class="auth-intro">Access your reservations, payments, and saved details.</p><form id="login-form" class="stack-form"><label>Email address<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></label><label>Password<div class="password-field"><input type="password" name="password" placeholder="At least 6 characters" autocomplete="current-password" required /><button type="button" data-action="toggle-password" aria-label="Show password">Show</button></div></label><div class="form-meta"><label class="checkbox-label"><input type="checkbox" name="remember" checked /> <span>Keep me signed in</span></label><a href="/registration" data-route="/registration">Create an account</a></div><button class="button button-dark button-full" type="submit">Log in ${icons.arrow}</button></form><div class="demo-hint"><strong>Demo access</strong><span>Admin: admin@velora.test / admin123</span><span>Customer: any email / 6+ character password</span></div></div>`);
+}
+
+function renderRegistration() {
+  return authShell(`<div class="auth-form-wrap"><span class="eyebrow">Become a member</span><h2>Make room for<br /><em>more good days.</em></h2><p class="auth-intro">Create your Velora account and keep every reservation close.</p><form id="registration-form" class="stack-form"><label>Full name<input type="text" name="name" placeholder="Your name" autocomplete="name" required /></label><label>Email address<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></label><label>Phone number<input type="tel" name="phone" placeholder="+84 ..." autocomplete="tel" required /></label><label>Password<div class="password-field"><input type="password" name="password" placeholder="At least 6 characters" autocomplete="new-password" required /><button type="button" data-action="toggle-password" aria-label="Show password">Show</button></div></label><label class="checkbox-label"><input type="checkbox" required /> <span>I agree to Velora's booking terms.</span></label><button class="button button-dark button-full" type="submit">Create account ${icons.arrow}</button></form><p class="auth-switch">Already a member? <a href="/login" data-route="/login">Log in</a></p></div>`);
+}
+
+function renderRentalForm() {
+  const user = api.getCurrentUser();
+  if (!user) return authRequired("Reserve your next car", "Log in to save driver details and continue to payment.");
+  const selectedId = window.__selectedCarId || "CAR-001";
+  return shell(`<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Plan your drive</span><h1>Reserve a car<br /><em>that fits the day.</em></h1><p>Tell us who is driving, choose a car, and set a window of at least two hours.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap booking-layout"><form id="rental-form" class="booking-form"><div class="form-section"><div class="form-section-title"><span class="step-number">01</span><div><h2>Driver details</h2><p>All fields marked with * are required.</p></div></div><div class="form-grid"><label>Driver license ID *<input name="driverLicenseId" required placeholder="e.g. B2-884193" /></label><label>Driver class *<select name="driverClass" required><option value="">Select class</option><option>B1</option><option>B2</option></select></label><label>Full name *<input name="fullName" value="${escapeHtml(user.name)}" required /></label><label>Phone number *<input name="phone" value="${escapeHtml(user.phone || "")}" required placeholder="+84 ..." /></label><label>Email address *<input type="email" name="email" value="${escapeHtml(user.email)}" required /></label><label>Nationality *<input name="nationality" value="Vietnamese" required /></label><label class="span-2">Address *<input name="address" required placeholder="Street, district, city" /></label><label>Birth year *<input type="number" name="birthYear" min="1900" max="${new Date().getFullYear() - 18}" placeholder="1998" required /><small class="field-hint">Drivers must be at least 18.</small></label></div></div><div class="form-section"><div class="form-section-title"><span class="step-number">02</span><div><h2>Choose a car</h2><p>Only available cars can be reserved.</p></div><button type="button" class="button button-small button-outline section-action" data-action="open-car-table">View availability ${icons.arrow}</button></div><div class="car-select-grid">${bookingCarOptions(selectedId)}</div><input type="hidden" name="carId" id="selected-car" value="${selectedId}" required /><div class="selected-car-summary" id="selected-car-summary">${selectedCarSummary(selectedId)}</div></div><div class="form-section"><div class="form-section-title"><span class="step-number">03</span><div><h2>Rental window</h2><p>We need at least two hours between pickup and return.</p></div></div><div class="form-grid date-grid"><label>Rental start *<input type="datetime-local" name="start" min="${todayDateInput()}T08:00" required /></label><label>Rental end *<input type="datetime-local" name="end" required /></label></div><div class="validation-note">${icons.check}<span>Time conflicts are checked before payment. Same-day pickup is available from 08:00 to 22:00.</span></div></div><div class="booking-submit-row"><span>You'll confirm payment on the next step.</span><button class="button" type="submit">Continue to payment ${icons.arrow}</button></div></form><aside class="booking-aside"><div class="aside-card"><span class="eyebrow">Your checklist</span><ul class="check-list"><li>${icons.check}<span>Valid B1 or B2 driving license</span></li><li>${icons.check}<span>Driver is 18 years or older</span></li><li>${icons.check}<span>Rental window is longer than 2 hours</span></li><li>${icons.check}<span>One active reservation per account</span></li></ul></div><div class="aside-card aside-card-soft"><span class="eyebrow">Need a hand?</span><p>Our team is available every day from 08:00 to 22:00.</p><a class="card-link" href="mailto:hello@velora.test">hello@velora.test ${icons.arrow}</a></div></aside></section>`, "/rentalform");
+}
+
+function bookingCarOptions(selectedId = "CAR-001") {
+  const cars = [
+    ["CAR-001", "Toyota Corolla Cross", "980k / day", "sage"],
+    ["CAR-003", "Honda City RS", "720k / day", "coral"],
+    ["CAR-005", "VinFast VF 8", "1.45m / day", "violet"]
+  ];
+  return cars.map(([id, name, price, accent]) => `<button type="button" class="car-option ${id === selectedId ? "is-selected" : ""}" data-action="select-car" data-car-id="${id}"><span class="car-option-visual car-${accent}"><span class="mini-car"></span></span><span><strong>${name}</strong><small>${price}</small></span><span class="radio-dot"></span></button>`).join("");
+}
+
+function selectedCarSummary(carId) {
+  const details = { "CAR-001": ["Toyota Corolla Cross", "SUV · Hybrid", "980,000"], "CAR-003": ["Honda City RS", "Sedan · Automatic", "720,000"], "CAR-005": ["VinFast VF 8", "Electric SUV", "1,450,000"] }[carId] || ["Selected car", "", "0"];
+  return `<span>${icons.car}</span><span><strong>${details[0]}</strong><small>${details[1]}</small></span><b>${details[2]} <small>/ day</small></b>`;
+}
+
+function renderPayment() {
+  const draft = readDraft();
+  if (!draft) return authRequired("Payment comes after the rental form", "Complete your driver and rental details first.", "/rentalform");
+  return shell(`<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Almost there</span><h1>Confirm your<br /><em>rental details.</em></h1><p>This is a dummy payment flow for the class project. No real charge will be made.</p></div><div class="page-hero-mark">${icons.spark}</div></section><section class="section-wrap payment-layout"><form id="payment-form" class="payment-form"><div class="form-section"><div class="form-section-title"><span class="step-number">04</span><div><h2>Payment method</h2><p>Choose how you would like to settle the rental.</p></div></div><div class="payment-methods"><label class="payment-method is-selected"><input type="radio" name="paymentMethod" value="Credit Card / Debit Card" checked /><span class="payment-icon">▣</span><span><strong>Credit / debit card</strong><small>Visa, Mastercard, JCB</small></span><span class="radio-dot"></span></label><label class="payment-method"><input type="radio" name="paymentMethod" value="Mobile Banking" /><span class="payment-icon">⌁</span><span><strong>Mobile banking</strong><small>VietQR and supported banks</small></span><span class="radio-dot"></span></label></div><div class="payment-timing"><span>When would you like to pay?</span><label><input type="radio" name="paymentTiming" value="Pay in advance" checked /> Pay in advance</label><label><input type="radio" name="paymentTiming" value="Pay in person" /> Pay in person</label><label><input type="radio" name="paymentTiming" value="Pay after rent" /> Pay after rent</label></div></div><div class="booking-submit-row"><span>${icons.shield} Secure dummy checkout</span><button class="button" type="submit">Confirm reservation ${icons.arrow}</button></div></form><aside class="payment-summary"><span class="eyebrow">Reservation summary</span><h3>${escapeHtml(draft.carModel || "Your selected car")}</h3><div class="summary-line"><span>Driver</span><strong>${escapeHtml(draft.fullName)}</strong></div><div class="summary-line"><span>Pickup</span><strong>${formatDate(draft.start, true)}</strong></div><div class="summary-line"><span>Return</span><strong>${formatDate(draft.end, true)}</strong></div><div class="summary-total"><span>Estimated total</span><strong>${formatMoney(draft.estimatedTotal)}</strong></div><p class="summary-note">Final pricing is calculated by the backend from the confirmed rental duration.</p></aside></section>`, "/payment");
+}
+
+async function renderRentalDetails() {
+  const user = api.getCurrentUser();
+  if (!user) return authRequired("Your trip, in one calm place", "Log in to see reservation details and manage your booking.");
+  const rental = getCachedRental() || await api.getMyRental();
+  if (rental) localStorage.setItem("velora-latest-rental", JSON.stringify(rental));
+  if (!rental) return shell(`<section class="empty-state section-wrap"><div class="empty-icon">${icons.calendar}</div><span class="eyebrow">Nothing booked yet</span><h1>Your next good day<br /><em>starts here.</em></h1><p>Choose a car and we will keep the details together for you.</p><a class="button" href="/rentalform" data-route="/rentalform">Start a reservation ${icons.arrow}</a></section>`, "/rentaldetails");
+  return shell(`<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Your reservation</span><h1>One trip,<br /><em>beautifully organized.</em></h1><p>Everything you need for pickup is below. Keep this page handy on the day.</p></div><div class="reservation-status"><span class="status-pill status-${rental.status.toLowerCase()}">${escapeHtml(rental.status)}</span><strong>${escapeHtml(rental.id)}</strong></div></section><section class="section-wrap detail-layout"><div class="detail-main"><div class="reservation-card"><div class="reservation-card-head"><div><span class="eyebrow">Confirmed ride</span><h2>${escapeHtml(rental.carModel)}</h2><p>${escapeHtml(rental.carId)} · Transaction ${escapeHtml(rental.transactionId)}</p></div><div class="car-illustration small-illustration car-sage"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div></div><div class="reservation-timeline"><div><span class="timeline-dot"></span><small>PICKUP</small><strong>${formatDate(rental.start, true)}</strong><span>${escapeHtml(rental.address)}</span></div><div class="timeline-line"></div><div><span class="timeline-dot"></span><small>RETURN</small><strong>${formatDate(rental.end, true)}</strong><span>Parking ${escapeHtml(rental.parkingArea || "A1")}</span></div></div><div class="reservation-card-footer"><span>${icons.shield} Driver details verified at pickup</span><button class="button button-small button-danger-outline" data-action="cancel-rental" data-rental-id="${rental.id}">Cancel reservation</button></div></div><div class="detail-info-grid"><div class="detail-info-card"><span class="eyebrow">Driver details</span><dl><div><dt>Full name</dt><dd>${escapeHtml(rental.fullName)}</dd></div><div><dt>License</dt><dd>${escapeHtml(rental.driverLicenseId)} · ${escapeHtml(rental.driverClass)}</dd></div><div><dt>Phone</dt><dd>${escapeHtml(rental.phone)}</dd></div><div><dt>Nationality</dt><dd>${escapeHtml(rental.nationality)}</dd></div></dl></div><div class="detail-info-card"><span class="eyebrow">Payment details</span><dl><div><dt>Method</dt><dd>${escapeHtml(rental.paymentMethod)}</dd></div><div><dt>Timing</dt><dd>${escapeHtml(rental.paymentTiming)}</dd></div><div><dt>Transaction</dt><dd>${escapeHtml(rental.transactionId)}</dd></div><div><dt>Total</dt><dd>${formatMoney(rental.total || rental.estimatedTotal)}</dd></div></dl></div></div></div><aside class="detail-aside"><div class="aside-card"><span class="eyebrow">Pickup guide</span><ul class="check-list"><li>${icons.check}<span>Bring your original driving license.</span></li><li>${icons.check}<span>Arrive 15 minutes before pickup.</span></li><li>${icons.check}<span>Show transaction ${escapeHtml(rental.transactionId)}.</span></li></ul></div></aside></section>`, "/rentaldetails");
+}
+
+function getCachedRental() {
+  try {
+    const raw = localStorage.getItem("velora-latest-rental");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(draft) {
+  localStorage.setItem("velora-rental-draft", JSON.stringify(draft));
+}
+
+function readDraft() {
+  try {
+    const raw = localStorage.getItem("velora-rental-draft");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderCars() {
+  const data = window.__carData || { cars: [], status: "ALL", search: "", area: "ALL" };
+  const cars = data.cars;
+  return shell(`<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">The Velora fleet</span><h1>Find your<br /><em>right kind of ride.</em></h1><p>Every car is staged, inspected, and ready for its next chapter.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap fleet-page"><div class="fleet-toolbar"><div class="availability-legend"><span>Availability</span><span><i class="legend-dot dot-available"></i>Available</span><span><i class="legend-dot dot-rented"></i>Rented</span><span><i class="legend-dot dot-maintenance"></i>Maintenance</span></div><div class="fleet-filters"><label class="search-control">${icons.search}<input id="car-search" class="car-filter" value="${escapeHtml(data.search)}" placeholder="Search model or plate" /></label><select class="car-filter" id="car-status"><option value="ALL" ${data.status === "ALL" ? "selected" : ""}>All statuses</option><option value="AVAILABLE" ${data.status === "AVAILABLE" ? "selected" : ""}>Available</option><option value="RENTED" ${data.status === "RENTED" ? "selected" : ""}>Rented</option><option value="MAINTENANCE" ${data.status === "MAINTENANCE" ? "selected" : ""}>Maintenance</option></select></div></div><div class="car-table-wrap"><table class="data-table car-table"><thead><tr><th>Car</th><th>Details</th><th>Parking area</th><th>Daily rate</th><th>Availability</th><th></th></tr></thead><tbody>${cars.length ? cars.map(carRow).join("") : `<tr><td colspan="6" class="table-empty">No cars match this search.</td></tr>`}</tbody></table></div></section>`, "/cardetails");
+}
+
+function carRow(car) {
+  return `<tr><td><div class="table-car"><span class="table-car-icon car-${car.accent}">${icons.car}</span><span><strong>${escapeHtml(car.model)}</strong><small>${escapeHtml(car.id)} · ${escapeHtml(car.plate)}</small></span></div></td><td>${escapeHtml(car.type)}<small class="table-subtext">${escapeHtml(car.seats)} seats · ${escapeHtml(car.transmission)}</small></td><td>Parking ${escapeHtml(car.area)}</td><td>${formatMoney(car.rate)}<small class="table-subtext">per day</small></td><td><span class="status-pill status-${car.status.toLowerCase()}">${escapeHtml(car.status)}</span></td><td><button class="button button-small button-outline" ${car.status !== "AVAILABLE" ? "disabled" : ""} data-action="choose-car" data-car-id="${car.id}">${car.status === "AVAILABLE" ? "Reserve" : "Unavailable"}</button></td></tr>`;
+}
+
+async function renderAdmin() {
+  const user = api.getCurrentUser();
+  if (!user) return authRequired("Admin dashboard", "Log in with an administrator account to continue.", "/admindashboard");
+  if (user.role !== "ADMIN") return shell(`<section class="empty-state section-wrap"><div class="empty-icon">${icons.shield}</div><span class="eyebrow">403 · Restricted</span><h1>This space is<br /><em>for admins only.</em></h1><p>Your customer account cannot access the dashboard.</p><a class="button" href="/homepage" data-route="/homepage">Back to overview ${icons.arrow}</a></section>`, "/admindashboard");
+  try {
+    const data = await api.getAdminData();
+    return shell(`<section class="page-hero section-wrap compact-page-hero admin-hero"><div><span class="eyebrow">Operations centre</span><h1>Good morning,<br /><em>${escapeHtml(user.name)}.</em></h1><p>A quick read on users, cars, reservations, and payments.</p></div><div class="admin-date"><span>Today</span><strong>${formatDate(new Date())}</strong></div></section><section class="section-wrap admin-page"><div class="stats-grid"><div class="stat-card"><span class="eyebrow">Active customers</span><strong>${data.summary.onlineUsers}<small> / ${data.summary.totalUsers}</small></strong><span class="stat-caption">online right now</span></div><div class="stat-card"><span class="eyebrow">Fleet in service</span><strong>${data.summary.totalCars - data.summary.maintenanceCars}<small> / ${data.summary.totalCars}</small></strong><span class="stat-caption">${data.summary.rentedCars} currently rented</span></div><div class="stat-card"><span class="eyebrow">Cars in maintenance</span><strong>${data.summary.maintenanceCars}</strong><span class="stat-caption">keep an eye on these</span></div><div class="stat-card stat-card-accent"><span class="eyebrow">Administrators</span><strong>${data.summary.totalAdmins}</strong><span class="stat-caption">with dashboard access</span></div></div><div class="admin-tabs"><button class="admin-tab is-active" data-admin-tab="rentals">Rental management</button><button class="admin-tab" data-admin-tab="accounts">Account management</button><button class="admin-tab" data-admin-tab="transactions">Transactions</button></div><div id="admin-panel">${adminPanel(data, "rentals")}</div></section>`, "/admindashboard");
+  } catch (error) {
+    return shell(`<section class="empty-state section-wrap"><span class="eyebrow">Dashboard error</span><h1>${escapeHtml(error.message)}</h1><a class="button" href="/homepage" data-route="/homepage">Back to overview ${icons.arrow}</a></section>`, "/admindashboard");
+  }
+}
+
+function adminPanel(data, tab) {
+  if (tab === "accounts") return `<div class="admin-panel-head"><div><span class="eyebrow">Accounts</span><h2>People with access</h2></div><span class="table-count">${data.users.length} accounts</span></div><div class="car-table-wrap"><table class="data-table"><thead><tr><th>Account</th><th>Role</th><th>Session expiration</th><th>Status</th><th>Actions</th></tr></thead><tbody>${data.users.map((user) => `<tr><td><div class="table-car"><span class="user-initial">${escapeHtml(user.name.slice(0, 1))}</span><span><strong>${escapeHtml(user.name)}</strong><small>${escapeHtml(user.id)} · ${escapeHtml(user.email)}</small></span></div></td><td><span class="role-pill role-${user.role.toLowerCase()}">${escapeHtml(user.role)}</span></td><td>${user.sessionExpiresAt ? formatDate(user.sessionExpiresAt, true) : "No active session"}</td><td><span class="status-pill status-${user.status.toLowerCase()}">${escapeHtml(user.status)}</span></td><td><button class="button button-small button-outline" disabled>Edit</button> <button class="button button-small button-danger-outline" disabled>Delete</button></td></tr>`).join("")}</tbody></table></div>`;
+  if (tab === "transactions") return `<div class="admin-panel-head"><div><span class="eyebrow">Payments</span><h2>Recent transactions</h2></div><span class="table-count">${data.transactions.length} records</span></div><div class="car-table-wrap"><table class="data-table"><thead><tr><th>Transaction</th><th>Customer</th><th>Method</th><th>Amount</th><th>Status</th><th>Created</th></tr></thead><tbody>${data.transactions.map((transaction) => `<tr><td><strong>${escapeHtml(transaction.id)}</strong><small class="table-subtext">${escapeHtml(transaction.rentalId)}</small></td><td>${escapeHtml(transaction.userName)}</td><td>${escapeHtml(transaction.method)}</td><td><strong>${formatMoney(transaction.amount)}</strong></td><td><span class="status-pill status-paid">${escapeHtml(transaction.status)}</span></td><td>${formatDate(transaction.createdAt, true)}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="admin-panel-head"><div><span class="eyebrow">Reservations</span><h2>Rental management</h2></div><div class="admin-panel-actions"><select class="admin-filter" id="admin-rental-filter"><option value="ALL">All availability</option><option value="AVAILABLE">Available cars</option><option value="RENTED">Rented cars</option><option value="MAINTENANCE">Maintenance</option></select><span class="table-count">${data.rentals.length} bookings</span></div></div><div class="car-table-wrap"><table class="data-table"><thead><tr><th>Rental</th><th>Customer</th><th>Vehicle</th><th>Rental window</th><th>Payment</th><th>Status</th></tr></thead><tbody>${data.rentals.map((rental) => `<tr><td><strong>${escapeHtml(rental.id)}</strong><small class="table-subtext">${escapeHtml(rental.transactionId)}</small></td><td>${escapeHtml(rental.userName)}</td><td>${escapeHtml(rental.carModel)}<small class="table-subtext">${escapeHtml(rental.carId)}</small></td><td>${formatDate(rental.start)} – ${formatDate(rental.end)}</td><td>${formatMoney(rental.total)}<small class="table-subtext">${escapeHtml(rental.paymentMethod)}</small></td><td><span class="status-pill status-${rental.status.toLowerCase()}">${escapeHtml(rental.status)}</span></td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function authRequired(title, message, backRoute = "/login") {
+  return authShell(`<div class="auth-form-wrap auth-required"><div class="empty-icon">${icons.user}</div><span class="eyebrow">Sign in required</span><h2>${escapeHtml(title)}</h2><p class="auth-intro">${escapeHtml(message)}</p><a class="button button-dark button-full" href="${backRoute === "/login" ? "/login" : backRoute}" data-route="${backRoute}">Continue to log in ${icons.arrow}</a></div>`);
+}
+
+function renderModal(title, body, wide = false) {
+  modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal ${wide ? "modal-wide" : ""}" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}" onclick="event.stopPropagation()"><div class="modal-head"><div><span class="eyebrow">Velora fleet</span><h2>${escapeHtml(title)}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Close">${icons.close}</button></div>${body}</div></div>`;
+  modalRoot.hidden = false;
+}
+
+async function openCarTable() {
+  const cars = await api.getCars();
+  renderModal("See every car at a glance", `<div class="modal-table-wrap"><table class="data-table"><thead><tr><th>Car</th><th>Plate</th><th>Parking area</th><th>Status</th><th></th></tr></thead><tbody>${cars.map((car) => `<tr><td><strong>${escapeHtml(car.model)}</strong><small class="table-subtext">${escapeHtml(car.type)}</small></td><td>${escapeHtml(car.plate)}</td><td>Parking ${escapeHtml(car.area)}</td><td><span class="status-pill status-${car.status.toLowerCase()}">${escapeHtml(car.status)}</span></td><td><button class="button button-small button-outline" ${car.status !== "AVAILABLE" ? "disabled" : ""} data-action="choose-car" data-car-id="${car.id}">Choose</button></td></tr>`).join("")}</tbody></table></div>`, true);
+}
+
+async function openCar(carId) {
+  const cars = await api.getCars();
+  const car = cars.find((candidate) => candidate.id === carId);
+  if (!car) return;
+  renderModal(car.model, `<div class="car-modal-layout"><div class="car-illustration modal-illustration car-${car.accent}"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div><div><span class="status-pill status-${car.status.toLowerCase()}">${escapeHtml(car.status)}</span><p class="modal-car-description">A considered ${escapeHtml(car.type.toLowerCase())} for easy city days and longer roads.</p><div class="car-spec-grid"><span><small>Daily rate</small><strong>${formatMoney(car.rate)}</strong></span><span><small>Seats</small><strong>${car.seats} people</strong></span><span><small>Power</small><strong>${escapeHtml(car.fuel)}</strong></span><span><small>Pickup</small><strong>Parking ${escapeHtml(car.area)}</strong></span></div><button class="button button-full" ${car.status !== "AVAILABLE" ? "disabled" : ""} data-action="choose-car" data-car-id="${car.id}">${car.status === "AVAILABLE" ? `Reserve this car ${icons.arrow}` : "Currently unavailable"}</button></div></div>`);
+}
+
+function handleForm(form) {
+  if (form.id === "quick-search-form") {
+    const area = form.area.value;
+    const type = form.type.value;
+    window.__carData = { status: "AVAILABLE", search: type === "ALL" ? "" : type, area };
+    routeTo("/cardetails");
+    return;
+  }
+  if (form.id === "login-form") {
+    api.login({ email: form.email.value, password: form.password.value }).then((user) => { showToast(`Welcome back, ${user.name.split(" ")[0]}.`, "success"); routeTo(user.role === "ADMIN" ? "/admindashboard" : "/homepage"); }).catch((error) => showToast(error.message, "error"));
+  }
+  if (form.id === "registration-form") {
+    api.register({ name: form.name.value, email: form.email.value, password: form.password.value, phone: form.phone.value }).then((user) => { showToast("Your Velora account is ready.", "success"); routeTo("/rentalform"); }).catch((error) => showToast(error.message, "error"));
+  }
+  if (form.id === "rental-form") {
+    const start = new Date(form.start.value);
+    const end = new Date(form.end.value);
+    const birthYear = Number(form.birthYear.value);
+    const age = new Date().getFullYear() - birthYear;
+    const duration = (end - start) / 3600000;
+    if (age < 18) return showToast("The driver must be at least 18 years old.", "error");
+    if (!form.start.value || !form.end.value || Number.isNaN(duration) || duration < MIN_RENTAL_HOURS) return showToast("Choose a rental window longer than 2 hours.", "error");
+    if (start >= end) return showToast("Rental end must be after rental start.", "error");
+    const carRates = { "CAR-001": 980000, "CAR-003": 720000, "CAR-005": 1450000 };
+    const carNames = { "CAR-001": "Toyota Corolla Cross", "CAR-003": "Honda City RS", "CAR-005": "VinFast VF 8" };
+    const draft = Object.fromEntries(new FormData(form).entries());
+    draft.carModel = carNames[draft.carId];
+    draft.estimatedTotal = Math.ceil(duration / 24) * carRates[draft.carId];
+    saveDraft(draft);
+    routeTo("/payment");
+  }
+  if (form.id === "payment-form") {
+    const draft = readDraft();
+    const payload = { ...draft, paymentMethod: form.paymentMethod.value, paymentTiming: form.paymentTiming.value };
+    api.createRental(payload).then((rental) => { localStorage.setItem("velora-latest-rental", JSON.stringify(rental)); localStorage.removeItem("velora-rental-draft"); showToast("Reservation confirmed. Have a beautiful drive.", "success"); routeTo("/rentaldetails"); }).catch((error) => showToast(error.message, "error"));
+  }
+}
+
+function bindGlobalEvents() {
+  document.addEventListener("click", async (event) => {
+    const routeLink = event.target.closest("[data-route]");
+    if (routeLink) {
+      event.preventDefault();
+      routeTo(routeLink.dataset.route);
+      return;
+    }
+    const action = event.target.closest("[data-action]");
+    if (!action) return;
+    const name = action.dataset.action;
+    if (name === "toggle-theme") { setTheme(theme() === "dark" ? "light" : "dark"); render(); }
+    if (name === "toggle-menu") document.querySelector("#main-nav")?.classList.toggle("is-open");
+    if (name === "close-modal") { modalRoot.hidden = true; modalRoot.innerHTML = ""; }
+    if (name === "open-car-table") await openCarTable();
+    if (name === "open-car") await openCar(action.dataset.carId);
+    if (name === "choose-car") { window.__selectedCarId = action.dataset.carId; modalRoot.hidden = true; const input = document.querySelector("#selected-car"); if (input) input.value = action.dataset.carId; document.querySelectorAll(".car-option").forEach((item) => item.classList.toggle("is-selected", item.dataset.carId === action.dataset.carId)); const summary = document.querySelector("#selected-car-summary"); if (summary) summary.innerHTML = selectedCarSummary(action.dataset.carId); routeTo("/rentalform"); }
+    if (name === "select-car") { window.__selectedCarId = action.dataset.carId; const input = document.querySelector("#selected-car"); if (input) input.value = action.dataset.carId; document.querySelectorAll(".car-option").forEach((item) => item.classList.toggle("is-selected", item.dataset.carId === action.dataset.carId)); const summary = document.querySelector("#selected-car-summary"); if (summary) summary.innerHTML = selectedCarSummary(action.dataset.carId); }
+    if (name === "toggle-password") { const input = action.parentElement.querySelector("input"); input.type = input.type === "password" ? "text" : "password"; action.textContent = input.type === "password" ? "Show" : "Hide"; }
+    if (name === "profile-menu") { renderModal("Your account", `<div class="profile-modal"><div class="profile-modal-avatar">${escapeHtml((api.getCurrentUser()?.name || "V").slice(0, 1).toUpperCase())}</div><h3>${escapeHtml(api.getCurrentUser()?.name || "Velora member")}</h3><p>${escapeHtml(api.getCurrentUser()?.email || "")}</p><a class="button button-full" href="/rentaldetails" data-route="/rentaldetails">View my reservation ${icons.arrow}</a><button class="button button-outline button-full" data-action="logout">Log out ${icons.logout}</button></div>`); }
+    if (name === "logout") { api.logout(); modalRoot.hidden = true; showToast("You have been logged out.", "success"); routeTo("/homepage"); }
+    if (name === "cancel-rental") { if (window.confirm("Cancel this reservation?")) { await api.cancelRental(action.dataset.rentalId); localStorage.removeItem("velora-latest-rental"); showToast("Reservation cancelled.", "success"); render(); } }
+  });
+  document.addEventListener("submit", (event) => { event.preventDefault(); handleForm(event.target); });
+  document.addEventListener("change", async (event) => {
+    if (event.target.matches(".car-filter")) { const status = document.querySelector("#car-status")?.value || "ALL"; const search = document.querySelector("#car-search")?.value || ""; const area = window.__carData?.area || "ALL"; const cars = await api.getCars({ status, search, area }); window.__carData = { cars, status, search, area }; renderCarsIntoApp(); }
+    if (event.target.matches("[data-admin-tab]")) { const data = await api.getAdminData(); document.querySelectorAll("[data-admin-tab]").forEach((tab) => tab.classList.toggle("is-active", tab === event.target)); const panel = document.querySelector("#admin-panel"); if (panel) panel.innerHTML = adminPanel(data, event.target.dataset.adminTab); }
+  });
+  document.addEventListener("input", (event) => { if (event.target.id === "car-search") event.target.dispatchEvent(new Event("change", { bubbles: true })); });
+  window.addEventListener("popstate", render);
+}
+
+function renderCarsIntoApp() { app.innerHTML = renderCars(); }
+
+async function render() {
+  setTheme(theme());
+  const path = currentPath();
+  if (path === "/login") { app.innerHTML = renderLogin(); return; }
+  if (path === "/registration") { app.innerHTML = renderRegistration(); return; }
+  if (path === "/cardetails") { const filters = { status: "ALL", search: "", area: "ALL", ...(window.__carData || {}) }; const cars = await api.getCars(filters); window.__carData = { ...filters, cars }; app.innerHTML = renderCars(); return; }
+  if (path === "/admindashboard") { app.innerHTML = await renderAdmin(); return; }
+  if (path === "/rentalform") { app.innerHTML = renderRentalForm(); return; }
+  if (path === "/payment") { app.innerHTML = renderPayment(); return; }
+  if (path === "/rentaldetails") { app.innerHTML = await renderRentalDetails(); return; }
+  app.innerHTML = renderHome();
+}
+
+bindGlobalEvents();
+render();
