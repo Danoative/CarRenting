@@ -233,6 +233,12 @@ function authRequired(title, message, backRoute = "/login") {
 function renderModal(title, body, wide = false) {
   modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal ${wide ? "modal-wide" : ""}" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}" onclick="event.stopPropagation()"><div class="modal-head"><div><span class="eyebrow">Velora fleet</span><h2>${escapeHtml(title)}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Close">${icons.close}</button></div>${body}</div></div>`;
   modalRoot.hidden = false;
+  modalRoot.querySelector("[aria-label='Close']")?.focus();
+}
+
+function closeModal() {
+  modalRoot.hidden = true;
+  modalRoot.innerHTML = "";
 }
 
 async function openCarTable() {
@@ -298,19 +304,24 @@ function bindGlobalEvents() {
     const name = action.dataset.action;
     if (name === "toggle-theme") { setTheme(theme() === "dark" ? "light" : "dark"); render(); }
     if (name === "toggle-menu") document.querySelector("#main-nav")?.classList.toggle("is-open");
-    if (name === "close-modal") { modalRoot.hidden = true; modalRoot.innerHTML = ""; }
+    if (name === "close-modal") {
+      if (action.classList.contains("modal-backdrop") || action.closest(".modal-head")) closeModal();
+    }
     if (name === "open-car-table") await openCarTable();
     if (name === "open-car") await openCar(action.dataset.carId);
     if (name === "choose-car") { window.__selectedCarId = action.dataset.carId; modalRoot.hidden = true; const input = document.querySelector("#selected-car"); if (input) input.value = action.dataset.carId; document.querySelectorAll(".car-option").forEach((item) => item.classList.toggle("is-selected", item.dataset.carId === action.dataset.carId)); const summary = document.querySelector("#selected-car-summary"); if (summary) summary.innerHTML = selectedCarSummary(action.dataset.carId); routeTo("/rentalform"); }
     if (name === "select-car") { window.__selectedCarId = action.dataset.carId; const input = document.querySelector("#selected-car"); if (input) input.value = action.dataset.carId; document.querySelectorAll(".car-option").forEach((item) => item.classList.toggle("is-selected", item.dataset.carId === action.dataset.carId)); const summary = document.querySelector("#selected-car-summary"); if (summary) summary.innerHTML = selectedCarSummary(action.dataset.carId); }
     if (name === "toggle-password") { const input = action.parentElement.querySelector("input"); input.type = input.type === "password" ? "text" : "password"; action.textContent = input.type === "password" ? "Show" : "Hide"; }
     if (name === "profile-menu") { renderModal("Your account", `<div class="profile-modal"><div class="profile-modal-avatar">${escapeHtml((api.getCurrentUser()?.name || "V").slice(0, 1).toUpperCase())}</div><h3>${escapeHtml(api.getCurrentUser()?.name || "Velora member")}</h3><p>${escapeHtml(api.getCurrentUser()?.email || "")}</p><a class="button button-full" href="/rentaldetails" data-route="/rentaldetails">View my reservation ${icons.arrow}</a><button class="button button-outline button-full" data-action="logout">Log out ${icons.logout}</button></div>`); }
-    if (name === "logout") { api.logout(); modalRoot.hidden = true; showToast("You have been logged out.", "success"); routeTo("/homepage"); }
+    if (name === "logout") { await api.logout(); modalRoot.hidden = true; showToast("You have been logged out.", "success"); routeTo("/homepage"); }
     if (name === "cancel-rental") { if (window.confirm("Cancel this reservation?")) { await api.cancelRental(action.dataset.rentalId); localStorage.removeItem("velora-latest-rental"); showToast("Reservation cancelled.", "success"); render(); } }
   });
   document.addEventListener("submit", (event) => { event.preventDefault(); handleForm(event.target); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modalRoot.hidden) closeModal();
+  });
   document.addEventListener("change", async (event) => {
-    if (event.target.matches(".car-filter")) { const status = document.querySelector("#car-status")?.value || "ALL"; const search = document.querySelector("#car-search")?.value || ""; const area = window.__carData?.area || "ALL"; const cars = await api.getCars({ status, search, area }); window.__carData = { cars, status, search, area }; renderCarsIntoApp(); }
+  if (event.target.matches(".car-filter")) { const status = document.querySelector("#car-status")?.value || "ALL"; const search = document.querySelector("#car-search")?.value || ""; const area = window.__carData?.area || "ALL"; const cars = await api.getCars({ status, search }); window.__carData = { cars: area === "ALL" ? cars : cars.filter((car) => car.area === area), status, search, area }; renderCarsIntoApp(); }
     if (event.target.matches("[data-admin-tab]")) { const data = await api.getAdminData(); document.querySelectorAll("[data-admin-tab]").forEach((tab) => tab.classList.toggle("is-active", tab === event.target)); const panel = document.querySelector("#admin-panel"); if (panel) panel.innerHTML = adminPanel(data, event.target.dataset.adminTab); }
   });
   document.addEventListener("input", (event) => { if (event.target.id === "car-search") event.target.dispatchEvent(new Event("change", { bubbles: true })); });
@@ -322,6 +333,7 @@ function renderCarsIntoApp() { app.innerHTML = renderCars(); }
 async function render() {
   setTheme(theme());
   const path = currentPath();
+  try { await api.loadCurrentUser(); } catch (error) { app.innerHTML = shell(`<section class="empty-state section-wrap"><span class="eyebrow">Connection error</span><h1>${escapeHtml(error.message)}</h1><button class="button" data-action="retry">Try again ${icons.arrow}</button></section>`); return; }
   if (path === "/login") { app.innerHTML = renderLogin(); return; }
   if (path === "/registration") { app.innerHTML = renderRegistration(); return; }
   if (path === "/cardetails") { const filters = { status: "ALL", search: "", area: "ALL", ...(window.__carData || {}) }; const cars = await api.getCars(filters); window.__carData = { ...filters, cars }; app.innerHTML = renderCars(); return; }

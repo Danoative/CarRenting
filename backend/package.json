@@ -5,7 +5,8 @@
   "description": "Backend handoff scaffold for the Velora car rental frontend.",
   "scripts": {
     "dev": "node src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "seed:demo-users": "node scripts/seed-demo-users.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

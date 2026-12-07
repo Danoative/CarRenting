@@ -7,7 +7,7 @@ const { error } = require("node:console");
 const router = express.Router();
 const SESSION_AGE_SECONDS = 8 * 60 * 60;
 
-router.post("/", async (request, response) => {
+router.post("/api/auth/login", async (request, response) => {
 
 });
 
