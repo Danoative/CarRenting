@@ -74,5 +74,8 @@ export const api = {
       request("/admin/summary"), request("/admin/users"), request("/admin/rentals"), request("/admin/transactions")
     ]);
     return { summary, users, rentals, transactions };
-  }
+  },
+  async updateAdminUser(id, changes) { return request(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }); },
+  async updateAdminRental(id, changes) { return request(`/admin/rentals/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }); },
+  async cancelAdminRental(id) { return request(`/admin/rentals/${encodeURIComponent(id)}`, { method: "DELETE" }); }
 };

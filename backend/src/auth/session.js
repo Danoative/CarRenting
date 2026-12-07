@@ -17,12 +17,13 @@ async function getSession(request) {
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const [rows] = await pool.execute(
     `SELECT s.id AS session_id,
-            u.id, u.full_name, u.email, u.phone, u.role
+            u.id, u.full_name, u.email, u.phone, u.role, u.is_disabled
      FROM sessions AS s
      JOIN users AS u ON u.id = s.user_id
      WHERE s.session_token_hash = ?
        AND s.revoked_at IS NULL
        AND s.expires_at > UTC_TIMESTAMP()
+       AND u.is_disabled = FALSE
      LIMIT 1`,
     [tokenHash],
   );

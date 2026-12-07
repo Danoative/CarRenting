@@ -164,7 +164,7 @@ function selectedCarSummary(carId) {
 function renderPayment() {
   const draft = readDraft();
   if (!draft) return authRequired("Payment comes after the rental form", "Complete your driver and rental details first.", "/rentalform");
-  return shell(`<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Almost there</span><h1>Confirm your<br /><em>rental details.</em></h1><p>This is a dummy payment flow for the class project. No real charge will be made.</p></div><div class="page-hero-mark">${icons.spark}</div></section><section class="section-wrap payment-layout"><form id="payment-form" class="payment-form"><div class="form-section"><div class="form-section-title"><span class="step-number">04</span><div><h2>Payment method</h2><p>Choose how you would like to settle the rental.</p></div></div><div class="payment-methods"><label class="payment-method is-selected"><input type="radio" name="paymentMethod" value="Credit Card / Debit Card" checked /><span class="payment-icon">▣</span><span><strong>Credit / debit card</strong><small>Visa, Mastercard, JCB</small></span><span class="radio-dot"></span></label><label class="payment-method"><input type="radio" name="paymentMethod" value="Mobile Banking" /><span class="payment-icon">⌁</span><span><strong>Mobile banking</strong><small>VietQR and supported banks</small></span><span class="radio-dot"></span></label></div><div class="payment-timing"><span>When would you like to pay?</span><label><input type="radio" name="paymentTiming" value="Pay in advance" checked /> Pay in advance</label><label><input type="radio" name="paymentTiming" value="Pay in person" /> Pay in person</label><label><input type="radio" name="paymentTiming" value="Pay after rent" /> Pay after rent</label></div></div><div class="booking-submit-row"><span>${icons.shield} Secure dummy checkout</span><button class="button" type="submit">Confirm reservation ${icons.arrow}</button></div></form><aside class="payment-summary"><span class="eyebrow">Reservation summary</span><h3>${escapeHtml(draft.carModel || "Your selected car")}</h3><div class="summary-line"><span>Driver</span><strong>${escapeHtml(draft.fullName)}</strong></div><div class="summary-line"><span>Pickup</span><strong>${formatDate(draft.start, true)}</strong></div><div class="summary-line"><span>Return</span><strong>${formatDate(draft.end, true)}</strong></div><div class="summary-total"><span>Estimated total</span><strong>${formatMoney(draft.estimatedTotal)}</strong></div><p class="summary-note">Final pricing is calculated by the backend from the confirmed rental duration.</p></aside></section>`, "/payment");
+  return shell(`<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Almost there</span><h1>Confirm your<br /><em>rental details.</em></h1><p>This is a dummy payment flow for the class project. No real charge will be made.</p></div><div class="page-hero-mark">${icons.spark}</div></section><section class="section-wrap payment-layout"><form id="payment-form" class="payment-form"><div class="form-section"><div class="form-section-title"><span class="step-number">04</span><div><h2>Payment method</h2><p>Choose how you would like to settle the rental.</p></div></div><div class="payment-methods"><label class="payment-method is-selected"><input type="radio" name="paymentMethod" value="Credit Card" checked /><span class="payment-icon">▣</span><span><strong>Credit / debit card</strong><small>Visa, Mastercard, JCB</small></span><span class="radio-dot"></span></label><label class="payment-method"><input type="radio" name="paymentMethod" value="Mobile Banking" /><span class="payment-icon">⌁</span><span><strong>Mobile banking</strong><small>VietQR and supported banks</small></span><span class="radio-dot"></span></label></div><div class="payment-timing"><span>When would you like to pay?</span><label><input type="radio" name="paymentTiming" value="Pay in advance" checked /> Pay in advance</label><label><input type="radio" name="paymentTiming" value="Pay in person" /> Pay in person</label><label><input type="radio" name="paymentTiming" value="Pay after rent" /> Pay after rent</label></div></div><div class="booking-submit-row"><span>${icons.shield} Secure dummy checkout</span><button class="button" type="submit">Confirm reservation ${icons.arrow}</button></div></form><aside class="payment-summary"><span class="eyebrow">Reservation summary</span><h3>${escapeHtml(draft.carModel || "Your selected car")}</h3><div class="summary-line"><span>Driver</span><strong>${escapeHtml(draft.fullName)}</strong></div><div class="summary-line"><span>Pickup</span><strong>${formatDate(draft.start, true)}</strong></div><div class="summary-line"><span>Return</span><strong>${formatDate(draft.end, true)}</strong></div><div class="summary-total"><span>Estimated total</span><strong>${formatMoney(draft.estimatedTotal)}</strong></div><p class="summary-note">Final pricing is calculated by the backend from the confirmed rental duration.</p></aside></section>`, "/payment");
 }
 
 async function renderRentalDetails() {
@@ -221,9 +221,9 @@ async function renderAdmin() {
 }
 
 function adminPanel(data, tab) {
-  if (tab === "accounts") return `<div class="admin-panel-head"><div><span class="eyebrow">Accounts</span><h2>People with access</h2></div><span class="table-count">${data.users.length} accounts</span></div><div class="car-table-wrap"><table class="data-table"><thead><tr><th>Account</th><th>Role</th><th>Session expiration</th><th>Status</th><th>Actions</th></tr></thead><tbody>${data.users.map((user) => `<tr><td><div class="table-car"><span class="user-initial">${escapeHtml(user.name.slice(0, 1))}</span><span><strong>${escapeHtml(user.name)}</strong><small>${escapeHtml(user.id)} · ${escapeHtml(user.email)}</small></span></div></td><td><span class="role-pill role-${user.role.toLowerCase()}">${escapeHtml(user.role)}</span></td><td>${user.sessionExpiresAt ? formatDate(user.sessionExpiresAt, true) : "No active session"}</td><td><span class="status-pill status-${user.status.toLowerCase()}">${escapeHtml(user.status)}</span></td><td><button class="button button-small button-outline" disabled>Edit</button> <button class="button button-small button-danger-outline" disabled>Delete</button></td></tr>`).join("")}</tbody></table></div>`;
+  if (tab === "accounts") return `<div class="admin-panel-head"><div><span class="eyebrow">Accounts</span><h2>People with access</h2></div><span class="table-count">${data.users.length} accounts</span></div><div class="car-table-wrap"><table class="data-table"><thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>${data.users.map((user) => `<tr><td><div class="table-car"><span class="user-initial">${escapeHtml(user.name.slice(0, 1))}</span><span><strong>${escapeHtml(user.name)}</strong><small>${escapeHtml(user.id)} · ${escapeHtml(user.email)} · ${escapeHtml(user.phone)}</small></span></div></td><td><span class="role-pill role-${user.role.toLowerCase()}">${escapeHtml(user.role)}</span></td><td>${user.disabled ? "Disabled" : escapeHtml(user.status)}</td><td><button class="button button-small button-outline" data-action="edit-admin-user" data-user-id="${escapeHtml(user.id)}">Edit</button> <button class="button button-small button-danger-outline" data-action="toggle-admin-user" data-user-id="${escapeHtml(user.id)}" data-disabled="${user.disabled}">${user.disabled ? "Enable" : "Disable"}</button></td></tr>`).join("")}</tbody></table></div>`;
   if (tab === "transactions") return `<div class="admin-panel-head"><div><span class="eyebrow">Payments</span><h2>Recent transactions</h2></div><span class="table-count">${data.transactions.length} records</span></div><div class="car-table-wrap"><table class="data-table"><thead><tr><th>Transaction</th><th>Customer</th><th>Method</th><th>Amount</th><th>Status</th><th>Created</th></tr></thead><tbody>${data.transactions.map((transaction) => `<tr><td><strong>${escapeHtml(transaction.id)}</strong><small class="table-subtext">${escapeHtml(transaction.rentalId)}</small></td><td>${escapeHtml(transaction.userName)}</td><td>${escapeHtml(transaction.method)}</td><td><strong>${formatMoney(transaction.amount)}</strong></td><td><span class="status-pill status-paid">${escapeHtml(transaction.status)}</span></td><td>${formatDate(transaction.createdAt, true)}</td></tr>`).join("")}</tbody></table></div>`;
-  return `<div class="admin-panel-head"><div><span class="eyebrow">Reservations</span><h2>Rental management</h2></div><div class="admin-panel-actions"><select class="admin-filter" id="admin-rental-filter"><option value="ALL">All availability</option><option value="AVAILABLE">Available cars</option><option value="RENTED">Rented cars</option><option value="MAINTENANCE">Maintenance</option></select><span class="table-count">${data.rentals.length} bookings</span></div></div><div class="car-table-wrap"><table class="data-table"><thead><tr><th>Rental</th><th>Customer</th><th>Vehicle</th><th>Rental window</th><th>Payment</th><th>Status</th></tr></thead><tbody>${data.rentals.map((rental) => `<tr><td><strong>${escapeHtml(rental.id)}</strong><small class="table-subtext">${escapeHtml(rental.transactionId)}</small></td><td>${escapeHtml(rental.userName)}</td><td>${escapeHtml(rental.carModel)}<small class="table-subtext">${escapeHtml(rental.carId)}</small></td><td>${formatDate(rental.start)} – ${formatDate(rental.end)}</td><td>${formatMoney(rental.total)}<small class="table-subtext">${escapeHtml(rental.paymentMethod)}</small></td><td><span class="status-pill status-${rental.status.toLowerCase()}">${escapeHtml(rental.status)}</span></td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="admin-panel-head"><div><span class="eyebrow">Reservations</span><h2>Rental management</h2></div><span class="table-count">${data.rentals.length} bookings</span></div><div class="car-table-wrap"><table class="data-table"><thead><tr><th>Rental</th><th>Customer</th><th>Vehicle</th><th>Rental window</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead><tbody>${data.rentals.map((rental) => `<tr><td><strong>${escapeHtml(rental.id)}</strong><small class="table-subtext">${escapeHtml(rental.transactionId)}</small></td><td>${escapeHtml(rental.userName)}</td><td>${escapeHtml(rental.carModel)}<small class="table-subtext">${escapeHtml(rental.carId)}</small></td><td>${formatDate(rental.start)} – ${formatDate(rental.end)}</td><td>${formatMoney(rental.total)}<small class="table-subtext">${escapeHtml(rental.paymentMethod)}</small></td><td><span class="status-pill status-${rental.status.toLowerCase()}">${escapeHtml(rental.status)}</span></td><td>${rental.status === "Confirmed" ? `<button class="button button-small button-outline" data-action="edit-admin-rental" data-rental-id="${escapeHtml(rental.id)}" data-car-id="${escapeHtml(rental.carId)}" data-start="${escapeHtml(rental.start)}" data-end="${escapeHtml(rental.end)}">Edit</button> <button class="button button-small button-danger-outline" data-action="cancel-admin-rental" data-rental-id="${escapeHtml(rental.id)}">Cancel</button>` : "—"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 function authRequired(title, message, backRoute = "/login") {
@@ -231,7 +231,7 @@ function authRequired(title, message, backRoute = "/login") {
 }
 
 function renderModal(title, body, wide = false) {
-  modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal ${wide ? "modal-wide" : ""}" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}" onclick="event.stopPropagation()"><div class="modal-head"><div><span class="eyebrow">Velora fleet</span><h2>${escapeHtml(title)}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Close">${icons.close}</button></div>${body}</div></div>`;
+  modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal ${wide ? "modal-wide" : ""}" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}"><div class="modal-head"><div><span class="eyebrow">Velora fleet</span><h2>${escapeHtml(title)}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Close">${icons.close}</button></div>${body}</div></div>`;
   modalRoot.hidden = false;
   modalRoot.querySelector("[aria-label='Close']")?.focus();
 }
@@ -304,25 +304,80 @@ function bindGlobalEvents() {
     const name = action.dataset.action;
     if (name === "toggle-theme") { setTheme(theme() === "dark" ? "light" : "dark"); render(); }
     if (name === "toggle-menu") document.querySelector("#main-nav")?.classList.toggle("is-open");
-    if (name === "close-modal") {
-      if (action.classList.contains("modal-backdrop") || action.closest(".modal-head")) closeModal();
-    }
+    if (name === "close-modal" && (action.classList.contains("modal-backdrop") || action.closest(".modal-head"))) { event.preventDefault(); closeModal(); }
     if (name === "open-car-table") await openCarTable();
     if (name === "open-car") await openCar(action.dataset.carId);
+    if (name === "edit-admin-user") {
+      const users = (await api.getAdminData()).users;
+      const user = users.find((item) => item.id === action.dataset.userId);
+      if (user) renderModal("Edit account", `<form id="admin-user-form" data-user-id="${escapeHtml(user.id)}" class="stack-form"><label>Full name<input name="name" required maxlength="120" value="${escapeHtml(user.name)}" /></label><label>Email<input name="email" type="email" required maxlength="190" value="${escapeHtml(user.email)}" /></label><label>Phone<input name="phone" required maxlength="30" value="${escapeHtml(user.phone)}" /></label><button class="button" type="submit">Save account</button></form>`);
+    }
+    if (name === "toggle-admin-user") {
+      const disabled = action.dataset.disabled !== "true";
+      try { await api.updateAdminUser(action.dataset.userId, { disabled }); const data = await api.getAdminData(); document.querySelector("#admin-panel").innerHTML = adminPanel(data, "accounts"); showToast(disabled ? "Account disabled." : "Account enabled.", "success"); }
+      catch (error) { showToast(error.message, "error"); }
+    }
+    if (name === "edit-admin-rental") {
+      const start = new Date(action.dataset.start);
+      const end = new Date(action.dataset.end);
+      const local = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const cars = await api.getCars();
+      renderModal("Edit reservation", `<form id="admin-rental-form" data-rental-id="${escapeHtml(action.dataset.rentalId)}" class="stack-form"><label>Car<select name="carId" required>${cars.filter((car) => car.status !== "MAINTENANCE").map((car) => `<option value="${escapeHtml(car.id)}" ${car.id === action.dataset.carId ? "selected" : ""}>${escapeHtml(car.model)} (${escapeHtml(car.id)})</option>`).join("")}</select></label><label>Rental start<input type="datetime-local" name="start" value="${local(start)}" required /></label><label>Rental end<input type="datetime-local" name="end" value="${local(end)}" required /></label><button class="button" type="submit">Save reservation</button></form>`);
+    }
+    if (name === "cancel-admin-rental" && window.confirm("Cancel this reservation?")) {
+      try { await api.cancelAdminRental(action.dataset.rentalId); const data = await api.getAdminData(); document.querySelector("#admin-panel").innerHTML = adminPanel(data, "rentals"); showToast("Reservation cancelled.", "success"); }
+      catch (error) { showToast(error.message, "error"); }
+    }
     if (name === "choose-car") { window.__selectedCarId = action.dataset.carId; modalRoot.hidden = true; const input = document.querySelector("#selected-car"); if (input) input.value = action.dataset.carId; document.querySelectorAll(".car-option").forEach((item) => item.classList.toggle("is-selected", item.dataset.carId === action.dataset.carId)); const summary = document.querySelector("#selected-car-summary"); if (summary) summary.innerHTML = selectedCarSummary(action.dataset.carId); routeTo("/rentalform"); }
     if (name === "select-car") { window.__selectedCarId = action.dataset.carId; const input = document.querySelector("#selected-car"); if (input) input.value = action.dataset.carId; document.querySelectorAll(".car-option").forEach((item) => item.classList.toggle("is-selected", item.dataset.carId === action.dataset.carId)); const summary = document.querySelector("#selected-car-summary"); if (summary) summary.innerHTML = selectedCarSummary(action.dataset.carId); }
     if (name === "toggle-password") { const input = action.parentElement.querySelector("input"); input.type = input.type === "password" ? "text" : "password"; action.textContent = input.type === "password" ? "Show" : "Hide"; }
     if (name === "profile-menu") { renderModal("Your account", `<div class="profile-modal"><div class="profile-modal-avatar">${escapeHtml((api.getCurrentUser()?.name || "V").slice(0, 1).toUpperCase())}</div><h3>${escapeHtml(api.getCurrentUser()?.name || "Velora member")}</h3><p>${escapeHtml(api.getCurrentUser()?.email || "")}</p><a class="button button-full" href="/rentaldetails" data-route="/rentaldetails">View my reservation ${icons.arrow}</a><button class="button button-outline button-full" data-action="logout">Log out ${icons.logout}</button></div>`); }
-    if (name === "logout") { await api.logout(); modalRoot.hidden = true; showToast("You have been logged out.", "success"); routeTo("/homepage"); }
+    if (name === "logout") {
+      try {
+        await api.logout();
+        closeModal();
+        showToast("You have been logged out.", "success");
+        routeTo("/homepage");
+      } catch (error) {
+        showToast(error.message, "error");
+      }
+    }
     if (name === "cancel-rental") { if (window.confirm("Cancel this reservation?")) { await api.cancelRental(action.dataset.rentalId); localStorage.removeItem("velora-latest-rental"); showToast("Reservation cancelled.", "success"); render(); } }
   });
-  document.addEventListener("submit", (event) => { event.preventDefault(); handleForm(event.target); });
+  document.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (event.target.id === "admin-user-form") {
+      try { await api.updateAdminUser(event.target.dataset.userId, Object.fromEntries(new FormData(event.target))); closeModal(); const data = await api.getAdminData(); document.querySelector("#admin-panel").innerHTML = adminPanel(data, "accounts"); showToast("Account updated.", "success"); }
+      catch (error) { showToast(error.message, "error"); }
+      return;
+    }
+    if (event.target.id === "admin-rental-form") {
+      try { await api.updateAdminRental(event.target.dataset.rentalId, Object.fromEntries(new FormData(event.target))); closeModal(); const data = await api.getAdminData(); document.querySelector("#admin-panel").innerHTML = adminPanel(data, "rentals"); showToast("Reservation updated.", "success"); }
+      catch (error) { showToast(error.message, "error"); }
+      return;
+    }
+    handleForm(event.target);
+  });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !modalRoot.hidden) closeModal();
   });
   document.addEventListener("change", async (event) => {
   if (event.target.matches(".car-filter")) { const status = document.querySelector("#car-status")?.value || "ALL"; const search = document.querySelector("#car-search")?.value || ""; const area = window.__carData?.area || "ALL"; const cars = await api.getCars({ status, search }); window.__carData = { cars: area === "ALL" ? cars : cars.filter((car) => car.area === area), status, search, area }; renderCarsIntoApp(); }
-    if (event.target.matches("[data-admin-tab]")) { const data = await api.getAdminData(); document.querySelectorAll("[data-admin-tab]").forEach((tab) => tab.classList.toggle("is-active", tab === event.target)); const panel = document.querySelector("#admin-panel"); if (panel) panel.innerHTML = adminPanel(data, event.target.dataset.adminTab); }
+    if (event.target.matches("[name='paymentMethod']")) {
+      document.querySelectorAll(".payment-method").forEach((label) => label.classList.toggle("is-selected", label.contains(event.target) && event.target.checked));
+    }
+  });
+  document.addEventListener("click", async (event) => {
+    const action = event.target.closest("[data-action]");
+    if (action && ["edit-admin-user", "toggle-admin-user", "edit-admin-rental", "cancel-admin-rental"].includes(action.dataset.action)) return;
+    const tab = event.target.closest("[data-admin-tab]");
+    if (!tab) return;
+    const panel = document.querySelector("#admin-panel");
+    try {
+      const data = await api.getAdminData();
+      document.querySelectorAll("[data-admin-tab]").forEach((item) => item.classList.toggle("is-active", item === tab));
+      if (panel) panel.innerHTML = adminPanel(data, tab.dataset.adminTab);
+    } catch (error) { showToast(error.message, "error"); }
   });
   document.addEventListener("input", (event) => { if (event.target.id === "car-search") event.target.dispatchEvent(new Event("change", { bubbles: true })); });
   window.addEventListener("popstate", render);
@@ -346,3 +401,4 @@ async function render() {
 
 bindGlobalEvents();
 render();
+

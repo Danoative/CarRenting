@@ -38,4 +38,42 @@ async function getSummary() {
   };
 }
 
-module.exports = { getSummary };
+async function getRentals({ carId = "ALL", status = "ALL" } = {}) {
+  const pool = require("../db");
+  const [rows] = await pool.execute(
+    `SELECT r.id, r.transaction_id, r.user_id, u.full_name AS user_name,
+            r.car_id, c.model AS car_model, r.rental_start, r.rental_end,
+            r.payment_method, r.total_amount, r.status
+     FROM rentals AS r
+     JOIN users AS u ON u.id = r.user_id
+     JOIN cars AS c ON c.id = r.car_id
+     WHERE (? = 'ALL' OR r.car_id = ?)
+       AND (? = 'ALL' OR r.status = ?)
+     ORDER BY r.created_at DESC`,
+    [carId, carId, status, status],
+  );
+  return rows.map((row) => ({
+    id: row.id, transactionId: row.transaction_id, userId: row.user_id,
+    userName: row.user_name, carId: row.car_id, carModel: row.car_model,
+    start: row.rental_start, end: row.rental_end,
+    paymentMethod: row.payment_method, total: Number(row.total_amount), status: row.status,
+  }));
+}
+
+async function getTransactions() {
+  const pool = require("../db");
+  const [rows] = await pool.execute(
+    `SELECT t.id, t.rental_id, u.full_name AS user_name, t.amount,
+            t.payment_method, t.status, t.created_at
+     FROM transactions AS t
+     JOIN users AS u ON u.id = t.user_id
+     ORDER BY t.created_at DESC`,
+  );
+  return rows.map((row) => ({
+    id: row.id, rentalId: row.rental_id, userName: row.user_name,
+    amount: Number(row.amount), method: row.payment_method,
+    status: row.status, createdAt: row.created_at,
+  }));
+}
+
+module.exports = { getSummary, getRentals, getTransactions };

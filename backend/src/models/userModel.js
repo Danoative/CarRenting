@@ -3,7 +3,7 @@ const pool = require("../db");
 async function findUserByEmail(email) {
   // Use a parameterized query to Look up the account
   const [rows] = await pool.execute(
-    `SELECT id, full_name, email, phone, role, password_hash
+    `SELECT id, full_name, email, phone, role, password_hash, is_disabled
         FROM users
         WHERE email = ?
         LIMIT 1`,
@@ -31,6 +31,7 @@ async function findAllUsersForAdmin() {
       u.email,
       u.phone,
       u.role,
+      u.is_disabled,
       u.created_at,
       EXISTS (
         SELECT 1
@@ -46,4 +47,23 @@ async function findAllUsersForAdmin() {
   return rows;
 }
 
-module.exports = { findUserByEmail, createUser, findAllUsersForAdmin };
+async function updateUserForAdmin(id, { name, email, phone }) {
+  await pool.execute("UPDATE users SET full_name = ?, email = ?, phone = ? WHERE id = ?", [name, email, phone, id]);
+}
+
+async function setUserDisabled(id, disabled, actingAdminId) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute("SELECT id, role FROM users WHERE id = ? FOR UPDATE", [id]);
+    if (!rows.length) { await connection.rollback(); return "NOT_FOUND"; }
+    if (rows[0].id === actingAdminId && disabled) { await connection.rollback(); return "SELF"; }
+    await connection.execute("UPDATE users SET is_disabled = ? WHERE id = ?", [disabled, id]);
+    if (disabled) await connection.execute("UPDATE sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL", [id]);
+    await connection.commit();
+    return "OK";
+  } catch (error) { await connection.rollback(); throw error; }
+  finally { connection.release(); }
+}
+
+module.exports = { findUserByEmail, createUser, findAllUsersForAdmin, updateUserForAdmin, setUserDisabled };
