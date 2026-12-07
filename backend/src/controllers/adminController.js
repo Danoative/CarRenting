@@ -99,6 +99,41 @@ async function cancelAdminRental(request, response, next) {
   } catch (error) { next(error); }
 }
 
+async function createAdminCar(request, response, next) {
+  const { id, model, type, plate, area, rate, status = "AVAILABLE", seats, fuel, transmission } = request.body ?? {};
+  if (![id, model, type, plate, area, fuel, transmission].every((value) => typeof value === "string" && value.trim()) || !["A1", "B1"].includes(area) || !["AVAILABLE", "RENTED", "MAINTENANCE"].includes(status) || !Number.isInteger(Number(seats)) || Number(seats) < 1 || Number(seats) > 255 || !Number.isFinite(Number(rate)) || Number(rate) <= 0 || id.length > 12 || model.length > 120 || type.length > 50 || plate.length > 20 || fuel.length > 30 || transmission.length > 30) {
+    return response.status(422).json({ error: "INVALID_CAR", message: "Check the car fields, parking area, status, rate, and seat count." });
+  }
+  try {
+    await pool.execute("INSERT INTO cars (id, model, car_type, license_plate, parking_area, status, daily_rate, seats, fuel, transmission) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [id.trim(), model.trim(), type.trim(), plate.trim(), area, status, Number(rate), Number(seats), fuel.trim(), transmission.trim()]);
+    return response.status(201).json({ id: id.trim(), model: model.trim(), type: type.trim(), plate: plate.trim(), area, status, rate: Number(rate), seats: Number(seats), fuel: fuel.trim(), transmission: transmission.trim() });
+  } catch (error) { if (error.code === "ER_DUP_ENTRY") return response.status(409).json({ error: "CAR_EXISTS", message: "That car ID or license plate is already in use." }); next(error); }
+}
+
+async function patchAdminCar(request, response, next) {
+  const { model, type, plate, area, status, rate, seats, fuel, transmission } = request.body ?? {};
+  if (![model, type, plate, area, status, fuel, transmission].every((value) => typeof value === "string" && value.trim()) || !["A1", "B1"].includes(area) || !["AVAILABLE", "RENTED", "MAINTENANCE"].includes(status) || !Number.isInteger(Number(seats)) || Number(seats) < 1 || !Number.isFinite(Number(rate)) || Number(rate) <= 0) return response.status(422).json({ error: "INVALID_CAR", message: "Check all car details and status." });
+  try {
+    const [active] = await pool.execute("SELECT id FROM rentals WHERE car_id = ? AND status = 'Confirmed' LIMIT 1", [request.params.id]);
+    if (status !== "RENTED" && active.length) return response.status(409).json({ error: "ACTIVE_RENTAL", message: "This car has an active reservation; cancel or change the reservation first." });
+    const [result] = await pool.execute("UPDATE cars SET model = ?, car_type = ?, license_plate = ?, parking_area = ?, status = ?, daily_rate = ?, seats = ?, fuel = ?, transmission = ? WHERE id = ?", [model.trim(), type.trim(), plate.trim(), area, status, Number(rate), Number(seats), fuel.trim(), transmission.trim(), request.params.id]);
+    if (!result.affectedRows) return response.status(404).json({ error: "CAR_NOT_FOUND", message: "Car not found." });
+    return response.status(200).json({ id: request.params.id, model, type, plate, area, status, rate: Number(rate), seats: Number(seats), fuel, transmission });
+  } catch (error) { if (error.code === "ER_DUP_ENTRY") return response.status(409).json({ error: "PLATE_EXISTS", message: "That license plate is already in use." }); next(error); }
+}
+
+async function deleteAdminCar(request, response, next) {
+  try {
+    const [result] = await pool.execute("DELETE FROM cars WHERE id = ? AND NOT EXISTS (SELECT 1 FROM rentals WHERE car_id = ?)", [request.params.id, request.params.id]);
+    if (!result.affectedRows) {
+      const [exists] = await pool.execute("SELECT id FROM cars WHERE id = ?", [request.params.id]);
+      if (!exists.length) return response.status(404).json({ error: "CAR_NOT_FOUND", message: "Car not found." });
+      return response.status(409).json({ error: "CAR_HAS_HISTORY", message: "Cars with reservation history cannot be deleted. Set the car to maintenance instead." });
+    }
+    return response.status(204).end();
+  } catch (error) { next(error); }
+}
+
 async function getAdminRentals(request, response, next) {
   try {
     const carId = request.query.carId || "ALL";
@@ -115,4 +150,4 @@ async function getAdminTransactions(request, response, next) {
   catch (error) { next(error); }
 }
 
-module.exports = { getAdminSummary, getAdminUsers, getAdminRentals, getAdminTransactions, patchAdminUser, updateAdminRental, cancelAdminRental };
+module.exports = { getAdminSummary, getAdminUsers, getAdminRentals, getAdminTransactions, patchAdminUser, updateAdminRental, cancelAdminRental, createAdminCar, patchAdminCar, deleteAdminCar };

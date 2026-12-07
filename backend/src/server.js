@@ -238,7 +238,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  if (["PATCH", "DELETE"].includes(request.method) && /^\/api\/admin\/(users|rentals)\/[^/]+$/.test(request.url.split("?")[0])) {
+  if (["POST", "PATCH", "DELETE"].includes(request.method) && (/^\/api\/admin\/(users|rentals|cars)\/[^/]+$/.test(request.url.split("?")[0]) || request.url.split("?")[0] === "/api/admin/cars")) {
     response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
     authApp(request, response);
