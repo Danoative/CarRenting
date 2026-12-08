@@ -29,7 +29,7 @@ async function getMe(request, response) {
 }
 
 async function register(request, response) {
-  const { name, email, phone, password } = request.body ?? {};
+  const { name, email, phone, password, deviceId } = request.body ?? {};
 
   // Validate the fields before using string methods or saving data.
   if (
@@ -66,17 +66,24 @@ async function register(request, response) {
   }
 
   try {
-    // Generate an ID that fits the CHAR(12) column.
-    const userId = `U${randomBytes(8).toString("base64url")}`;
+    if (typeof deviceId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deviceId)) {
+      return response.status(400).json({ error: "INVALID_DEVICE_ID", message: "A valid device ID is required." });
+    }
     const passwordHash = await hashPassword(password);
 
-    await createUser({
-      id: userId,
+    const userId = await createUser({
       name: cleanName,
       email: cleanEmail,
       phone: cleanPhone,
       passwordHash,
     });
+
+    const token = randomBytes(32).toString("base64url");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const deviceHash = createHash("sha256").update(deviceId.toLowerCase()).digest("hex");
+    await createSession(userId, tokenHash, deviceHash);
+    const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+    response.setHeader("Set-Cookie", `velora_session=${token}; HttpOnly; SameSite=Lax; Path=/api; Max-Age=${SESSION_AGE_SECONDS}${secure}`);
 
     // Return only the fields needed by the frontend
     return response.status(201).json({

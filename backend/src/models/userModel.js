@@ -13,13 +13,24 @@ async function findUserByEmail(email) {
   return rows[0] ?? null;
 }
 
-async function createUser({ id, name, email, phone, passwordHash }) {
-  // Store the password hash and assign the defauly customer role.
-  await pool.execute(
-    `INSERT INTO users (id, full_name, email, phone, role, password_hash)
-        VALUES (?, ?, ? ,?, ?, ?)`,
-    [id, name, email, phone, "USER", passwordHash],
-  );
+async function createUser({ name, email, phone, passwordHash }) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [sequence] = await connection.execute("INSERT INTO user_id_sequence () VALUES ()");
+    const id = `USR-${String(sequence.insertId).padStart(8, "0")}`;
+    if (id.length > 12) throw new RangeError("The user ID sequence exceeded the supported ID length.");
+    await connection.execute(
+      `INSERT INTO users (id, full_name, email, phone, role, password_hash)
+       VALUES (?, ?, ?, ?, 'USER', ?)`,
+      [id, name, email, phone, passwordHash],
+    );
+    await connection.commit();
+    return id;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally { connection.release(); }
 }
 
 async function findAllUsersForAdmin() {

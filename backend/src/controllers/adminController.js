@@ -47,7 +47,7 @@ async function patchAdminUser(request, response, next) {
     }
     if (name !== undefined || email !== undefined || phone !== undefined) {
       const clean = { name: typeof name === "string" ? name.trim() : "", email: typeof email === "string" ? email.trim().toLowerCase() : "", phone: typeof phone === "string" ? phone.trim() : "" };
-      if (!clean.name || clean.name.length > 120 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(clean.email) || clean.email.length > 190 || !clean.phone || clean.phone.length > 30) return response.status(422).json({ error: "INVALID_INPUT", message: "Provide a valid name, email, and phone." });
+      if (!clean.name || clean.name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.email) || clean.email.length > 190 || !clean.phone || clean.phone.length > 30) return response.status(422).json({ error: "INVALID_INPUT", message: "Provide a valid name, email, and phone." });
       await updateUserForAdmin(id, clean);
     }
     const [rows] = await pool.execute("SELECT id, full_name, email, phone, role, is_disabled FROM users WHERE id = ?", [id]);
@@ -117,7 +117,10 @@ async function patchAdminCar(request, response, next) {
     const [active] = await pool.execute("SELECT id FROM rentals WHERE car_id = ? AND status = 'Confirmed' LIMIT 1", [request.params.id]);
     if (status !== "RENTED" && active.length) return response.status(409).json({ error: "ACTIVE_RENTAL", message: "This car has an active reservation; cancel or change the reservation first." });
     const [result] = await pool.execute("UPDATE cars SET model = ?, car_type = ?, license_plate = ?, parking_area = ?, status = ?, daily_rate = ?, seats = ?, fuel = ?, transmission = ? WHERE id = ?", [model.trim(), type.trim(), plate.trim(), area, status, Number(rate), Number(seats), fuel.trim(), transmission.trim(), request.params.id]);
-    if (!result.affectedRows) return response.status(404).json({ error: "CAR_NOT_FOUND", message: "Car not found." });
+    if (!result.affectedRows) {
+      const [exists] = await pool.execute("SELECT id FROM cars WHERE id = ?", [request.params.id]);
+      if (!exists.length) return response.status(404).json({ error: "CAR_NOT_FOUND", message: "Car not found." });
+    }
     return response.status(200).json({ id: request.params.id, model, type, plate, area, status, rate: Number(rate), seats: Number(seats), fuel, transmission });
   } catch (error) { if (error.code === "ER_DUP_ENTRY") return response.status(409).json({ error: "PLATE_EXISTS", message: "That license plate is already in use." }); next(error); }
 }
@@ -132,6 +135,29 @@ async function deleteAdminCar(request, response, next) {
     }
     return response.status(204).end();
   } catch (error) { next(error); }
+}
+
+async function patchAdminTransaction(request, response, next) {
+  const { method, amount, status } = request.body ?? {};
+  if (status === "Paid" && method === undefined && amount === undefined) {
+    try {
+      const [result] = await pool.execute(`UPDATE transactions t JOIN rentals r ON r.id = t.rental_id SET t.status = 'Paid' WHERE t.id = ? AND t.status = 'Pending' AND r.payment_timing = 'Pay in person'`, [request.params.id]);
+      if (!result.affectedRows) return response.status(409).json({ error: "PAYMENT_NOT_CONFIRMABLE", message: "Only pending in-person payments can be confirmed." });
+      return response.status(200).json({ id: request.params.id, status: "Paid" });
+    } catch (error) { return next(error); }
+  }
+  if (!new Set(["Mobile Banking", "Credit Card", "Cash"]).has(method) || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || Number(amount) > 999999999999) return response.status(422).json({ error: "INVALID_TRANSACTION", message: "Choose a supported payment method and a positive amount." });
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute("SELECT rental_id FROM transactions WHERE id = ? FOR UPDATE", [request.params.id]);
+    if (!rows.length) { await connection.rollback(); return response.status(404).json({ error: "TRANSACTION_NOT_FOUND", message: "Transaction not found." }); }
+    await connection.execute("UPDATE transactions SET payment_method = ?, amount = ? WHERE id = ?", [method, Number(amount), request.params.id]);
+    await connection.execute("UPDATE rentals SET payment_method = ?, total_amount = ? WHERE id = ?", [method, Number(amount), rows[0].rental_id]);
+    await connection.commit();
+    return response.status(200).json({ id: request.params.id, method, amount: Number(amount), rentalId: rows[0].rental_id });
+  } catch (error) { await connection.rollback(); next(error); }
+  finally { connection.release(); }
 }
 
 async function getAdminRentals(request, response, next) {
@@ -150,4 +176,4 @@ async function getAdminTransactions(request, response, next) {
   catch (error) { next(error); }
 }
 
-module.exports = { getAdminSummary, getAdminUsers, getAdminRentals, getAdminTransactions, patchAdminUser, updateAdminRental, cancelAdminRental, createAdminCar, patchAdminCar, deleteAdminCar };
+module.exports = { getAdminSummary, getAdminUsers, getAdminRentals, getAdminTransactions, patchAdminUser, updateAdminRental, cancelAdminRental, createAdminCar, patchAdminCar, deleteAdminCar, patchAdminTransaction };

@@ -16,6 +16,10 @@ CREATE TABLE users (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+CREATE TABLE user_id_sequence (
+  sequence_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY
+) AUTO_INCREMENT = 1001;
+
 CREATE TABLE sessions (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id CHAR(12) NOT NULL,
@@ -62,6 +66,8 @@ CREATE TABLE rentals (
   payment_timing ENUM('Pay in advance', 'Pay in person', 'Pay after rent') NOT NULL,
   total_amount DECIMAL(12, 0) NOT NULL,
   status ENUM('Confirmed', 'Cancelled', 'Completed') NOT NULL DEFAULT 'Confirmed',
+  pickup_confirmed_at DATETIME NULL,
+  returned_confirmed_at DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_rentals_user FOREIGN KEY (user_id) REFERENCES users(id),
   CONSTRAINT fk_rentals_car FOREIGN KEY (car_id) REFERENCES cars(id),

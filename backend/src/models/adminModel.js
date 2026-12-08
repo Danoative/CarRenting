@@ -64,15 +64,16 @@ async function getTransactions() {
   const pool = require("../db");
   const [rows] = await pool.execute(
     `SELECT t.id, t.rental_id, u.full_name AS user_name, t.amount,
-            t.payment_method, t.status, t.created_at
+            t.payment_method, r.payment_timing, t.status, t.created_at
      FROM transactions AS t
      JOIN users AS u ON u.id = t.user_id
+     JOIN rentals AS r ON r.id = t.rental_id
      ORDER BY t.created_at DESC`,
   );
   return rows.map((row) => ({
     id: row.id, rentalId: row.rental_id, userName: row.user_name,
     amount: Number(row.amount), method: row.payment_method,
-    status: row.status, createdAt: row.created_at,
+    status: row.status, paymentTiming: row.payment_timing, createdAt: row.created_at,
   }));
 }
 

@@ -13,6 +13,7 @@ const {
   createAdminCar,
   patchAdminCar,
   deleteAdminCar,
+  patchAdminTransaction,
 } = require("../controllers/adminController");
 
 const router = express.Router();
@@ -34,5 +35,6 @@ router.delete("/rentals/:id", cancelAdminRental);
 router.post("/cars", createAdminCar);
 router.patch("/cars/:id", patchAdminCar);
 router.delete("/cars/:id", deleteAdminCar);
+router.patch("/transactions/:id", patchAdminTransaction);
 
 module.exports = router;

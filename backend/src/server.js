@@ -1,4 +1,5 @@
 const http = require("node:http");
+const { randomBytes } = require("node:crypto");
 
 const pool = require("./db");
 
@@ -18,7 +19,9 @@ const { requireTrustedOrigin } = require("./middleware/requireTrustedOrigin");
 const { error } = require("node:console");
 
 const PORT = Number(process.env.PORT || 4000);
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+const ADMIN_DASHBOARD_PATH = `/admin-${randomBytes(24).toString("base64url")}`;
+const CLIENT_ORIGINS = (process.env.CLIENT_ORIGINS || process.env.CLIENT_ORIGIN || "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean);
+const CLIENT_ORIGIN = CLIENT_ORIGINS[0];
 
 const routes = {
   "GET /api/health": {
@@ -113,8 +116,9 @@ const routes = {
 };
 
 function sendJson(response, status, body) {
+  const origin = response.req?.headers?.origin;
   response.writeHead(status, {
-    "Access-Control-Allow-Origin": CLIENT_ORIGIN,
+    ...(CLIENT_ORIGINS.includes(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" } : { "Access-Control-Allow-Origin": CLIENT_ORIGIN }),
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
@@ -127,7 +131,7 @@ function sendJson(response, status, body) {
 const authApp = express();
 
 // Check the origin before processing state-changing requests.
-authApp.use(requireTrustedOrigin(CLIENT_ORIGIN));
+authApp.use(requireTrustedOrigin(CLIENT_ORIGINS));
 
 // Parse JSON request bodies before passing them to the registration route.
 authApp.use(express.json({ limit: "16kb" }));
@@ -140,6 +144,9 @@ authApp.use("/api/rentals", rentalRoutes);
 
 // Mount protected dashboard routes.
 authApp.use("/api/admin", adminRoutes);
+authApp.get("/api/admin/dashboard-address", require("./middleware/requireSession").requireSession, require("./middleware/requireRole").requireRole("ADMIN"), (request, response) => {
+  response.status(200).json({ path: ADMIN_DASHBOARD_PATH });
+});
 
 // Return a JSON error when the request body cannot be parsed.
 authApp.use((error, request, response, next) => {
@@ -166,7 +173,14 @@ authApp.use((error, request, response, next) => {
 
 const server = http.createServer(async (request, response) => {
   if (request.method === "OPTIONS") {
-    sendJson(response, 204, {});
+    const origin = CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : null;
+    response.writeHead(204, {
+      ...(origin ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" } : {}),
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+    });
+    response.end();
     return;
   }
 
@@ -177,7 +191,7 @@ const server = http.createServer(async (request, response) => {
       request.url.split("?")[0],
     )
   ) {
-    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
 
     authApp(request, response);
@@ -186,7 +200,7 @@ const server = http.createServer(async (request, response) => {
 
   if (request.method === "GET" && request.url.split("?")[0] === "/api/cars") {
     // Forward the car list request to the Express router.
-    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
 
     authApp(request, response);
@@ -200,7 +214,7 @@ const server = http.createServer(async (request, response) => {
 
   if (request.method === "GET" && carDetailMatch) {
     // Set CORS headers before forwarding the request to Express.
-    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
 
     authApp(request, response);
@@ -210,7 +224,7 @@ const server = http.createServer(async (request, response) => {
   // Return the user associated with a valid session cookie.
   if (request.method === "GET" && request.url.split("?")[0] === "/api/me") {
     // Forward the current-user request to the Express router.
-    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
 
     authApp(request, response);
@@ -218,7 +232,7 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (["GET", "POST", "DELETE"].includes(request.method) && request.url.split("?")[0].startsWith("/api/rentals")) {
-    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
     authApp(request, response);
     return;
@@ -226,20 +240,20 @@ const server = http.createServer(async (request, response) => {
 
   if (
     request.method === "GET" &&
-    ["/api/admin/summary", "/api/admin/users", "/api/admin/rentals", "/api/admin/transactions"].includes(
+    ["/api/admin/summary", "/api/admin/users", "/api/admin/rentals", "/api/admin/transactions", "/api/admin/dashboard-address"].includes(
       request.url.split("?")[0],
     )
   ) {
     // Forward implemented dashboard routes to the protected router.
-    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
 
     authApp(request, response);
     return;
   }
 
-  if (["POST", "PATCH", "DELETE"].includes(request.method) && (/^\/api\/admin\/(users|rentals|cars)\/[^/]+$/.test(request.url.split("?")[0]) || request.url.split("?")[0] === "/api/admin/cars")) {
-    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+  if (["POST", "PATCH", "DELETE"].includes(request.method) && (/^\/api\/admin\/(users|rentals|cars|transactions)\/[^/]+$/.test(request.url.split("?")[0]) || request.url.split("?")[0] === "/api/admin/cars")) {
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
     authApp(request, response);
     return;
@@ -265,4 +279,6 @@ server.listen(PORT, () => {
   console.log(
     "Implement the TODO routes described in BACKEND_GUIDE.md before connecting production data.",
   );
+  console.log(`Admin dashboard entry path (admin login required): ${ADMIN_DASHBOARD_PATH}`);
 });
+
