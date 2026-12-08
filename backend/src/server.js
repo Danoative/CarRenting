@@ -11,6 +11,7 @@ const carRoutes = require("./routes/carRoutes");
 const authRoutes = require("./routes/userRoutes");
 
 const adminRoutes = require("./routes/adminRoutes");
+const rentalRoutes = require("./routes/rentalRoutes");
 
 const { requireTrustedOrigin } = require("./middleware/requireTrustedOrigin");
 
@@ -116,7 +117,7 @@ function sendJson(response, status, body) {
     "Access-Control-Allow-Origin": CLIENT_ORIGIN,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Headers": "Content-Type",
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Content-Type": "application/json; charset=utf-8",
   });
   response.end(JSON.stringify(body));
@@ -135,6 +136,7 @@ authApp.use(express.json({ limit: "16kb" }));
 authApp.use("/api/cars", carRoutes);
 
 authApp.use("/api", authRoutes);
+authApp.use("/api/rentals", rentalRoutes);
 
 // Mount protected dashboard routes.
 authApp.use("/api/admin", adminRoutes);
@@ -215,9 +217,16 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
+  if (["GET", "POST", "DELETE"].includes(request.method) && request.url.split("?")[0].startsWith("/api/rentals")) {
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
+    authApp(request, response);
+    return;
+  }
+
   if (
     request.method === "GET" &&
-    ["/api/admin/summary", "/api/admin/users"].includes(
+    ["/api/admin/summary", "/api/admin/users", "/api/admin/rentals", "/api/admin/transactions"].includes(
       request.url.split("?")[0],
     )
   ) {
@@ -225,6 +234,13 @@ const server = http.createServer(async (request, response) => {
     response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
 
+    authApp(request, response);
+    return;
+  }
+
+  if (["POST", "PATCH", "DELETE"].includes(request.method) && (/^\/api\/admin\/(users|rentals|cars)\/[^/]+$/.test(request.url.split("?")[0]) || request.url.split("?")[0] === "/api/admin/cars")) {
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
     authApp(request, response);
     return;
   }

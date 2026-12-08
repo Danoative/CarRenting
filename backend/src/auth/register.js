@@ -5,6 +5,6 @@ const { hashPassword } = require("./password");
 
 const router = express.Router();
 
-router.post("/", async (request, response) => {});
+router.post("/api/auth/register", async (request, response) => {});
 
 module.exports = router;

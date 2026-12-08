@@ -10,6 +10,10 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
+  // Needed by MySQL's caching_sha2_password authentication when TLS is not
+  // configured (common for local development). Use TLS for remote databases.
+  // The server's public key is used only to encrypt the password exchange.
+  allowPublicKeyRetrieval: true,
 });
 
 module.exports = pool;

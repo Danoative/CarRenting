@@ -5,6 +5,14 @@ const { requireRole } = require("../middleware/requireRole");
 const {
   getAdminSummary,
   getAdminUsers,
+  getAdminRentals,
+  getAdminTransactions,
+  patchAdminUser,
+  updateAdminRental,
+  cancelAdminRental,
+  createAdminCar,
+  patchAdminCar,
+  deleteAdminCar,
 } = require("../controllers/adminController");
 
 const router = express.Router();
@@ -18,5 +26,13 @@ router.get("/summary", getAdminSummary);
 
 // Return account records to authenticated admins.
 router.get("/users", getAdminUsers);
+router.get("/rentals", getAdminRentals);
+router.get("/transactions", getAdminTransactions);
+router.patch("/users/:id", patchAdminUser);
+router.patch("/rentals/:id", updateAdminRental);
+router.delete("/rentals/:id", cancelAdminRental);
+router.post("/cars", createAdminCar);
+router.patch("/cars/:id", patchAdminCar);
+router.delete("/cars/:id", deleteAdminCar);
 
 module.exports = router;
