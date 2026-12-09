@@ -127,10 +127,21 @@ html[data-theme="dark"] .payment-summary {
   background: var(--surface);
 }
 html[data-theme="dark"] input,
-html[data-theme="dark"] select {
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
   color: var(--ink);
   background: #234443;
   border-color: #3b5c59;
+  color-scheme: dark;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #afc4bd;
+  opacity: 1;
+}
+html[data-theme="dark"] select option {
+  background: #234443;
+  color: var(--ink);
 }
 html[data-theme="dark"] .data-table th {
   background: #234443;

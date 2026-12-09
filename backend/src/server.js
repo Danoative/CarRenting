@@ -13,6 +13,8 @@ const authRoutes = require("./routes/userRoutes");
 
 const adminRoutes = require("./routes/adminRoutes");
 const rentalRoutes = require("./routes/rentalRoutes");
+const staffRoutes = require("./routes/staffRoutes");
+const technicianRoutes = require("./routes/technicianRoutes");
 
 const { requireTrustedOrigin } = require("./middleware/requireTrustedOrigin");
 
@@ -141,6 +143,8 @@ authApp.use("/api/cars", carRoutes);
 
 authApp.use("/api", authRoutes);
 authApp.use("/api/rentals", rentalRoutes);
+authApp.use("/api/staff", staffRoutes);
+authApp.use("/api/technician/maintenance", technicianRoutes);
 
 // Mount protected dashboard routes.
 authApp.use("/api/admin", adminRoutes);
@@ -238,6 +242,13 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
+  if (["GET", "POST", "PATCH"].includes(request.method) && ["/api/staff", "/api/technician"].some((prefix) => request.url.split("?")[0].startsWith(prefix))) {
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
+    authApp(request, response);
+    return;
+  }
+
   if (
     request.method === "GET" &&
     ["/api/admin/summary", "/api/admin/users", "/api/admin/rentals", "/api/admin/transactions", "/api/admin/dashboard-address"].includes(
@@ -252,7 +263,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  if (["POST", "PATCH", "DELETE"].includes(request.method) && (/^\/api\/admin\/(users|rentals|cars|transactions)\/[^/]+$/.test(request.url.split("?")[0]) || request.url.split("?")[0] === "/api/admin/cars")) {
+  if (["POST", "PATCH", "DELETE"].includes(request.method) && (/^\/api\/admin\/(users|rentals|cars|transactions)\/[^/]+$/.test(request.url.split("?")[0]) || ["/api/admin/cars", "/api/admin/users"].includes(request.url.split("?")[0]))) {
     response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
     authApp(request, response);

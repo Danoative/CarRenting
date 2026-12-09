@@ -53,7 +53,7 @@ async function listCars(request, response) {
     typeof area !== "string" ||
     typeof search !== "string" ||
     !["ALL", "AVAILABLE", "RENTED", "MAINTENANCE"].includes(status) ||
-    !["ALL", "A1", "B1"].includes(area)
+    !(area === "ALL" || /^A(?:[1-9]|1[0-9]|20)$/.test(area))
   ) {
     return response.status(400).json({
       error: "INVALID_FILTER",

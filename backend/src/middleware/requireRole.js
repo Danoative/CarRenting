@@ -1,4 +1,4 @@
-function requireRole(role) {
+function requireRole(...roles) {
   return (request, response, next) => {
     // The session middleware must run before the role check.
     if (!request.session) {
@@ -9,7 +9,7 @@ function requireRole(role) {
     }
 
     // Allow access only when the stored account role matches.
-    if (request.session.role !== role) {
+    if (!roles.includes(request.session.role)) {
       return response.status(403).json({
         error: "FORBIDDEN",
         message: "You do not have permission to access this resource.",

@@ -5,6 +5,8 @@ const { requireRole } = require("../middleware/requireRole");
 const {
   getAdminSummary,
   getAdminUsers,
+  createAdminUser,
+  deleteAdminUser,
   getAdminRentals,
   getAdminTransactions,
   patchAdminUser,
@@ -27,9 +29,11 @@ router.get("/summary", getAdminSummary);
 
 // Return account records to authenticated admins.
 router.get("/users", getAdminUsers);
+router.post("/users", createAdminUser);
 router.get("/rentals", getAdminRentals);
 router.get("/transactions", getAdminTransactions);
 router.patch("/users/:id", patchAdminUser);
+router.delete("/users/:id", deleteAdminUser);
 router.patch("/rentals/:id", updateAdminRental);
 router.delete("/rentals/:id", cancelAdminRental);
 router.post("/cars", createAdminCar);

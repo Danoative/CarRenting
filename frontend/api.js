@@ -93,6 +93,10 @@ export const api = {
   async cancelRental(id) { return request(`/rentals/${encodeURIComponent(id)}`, { method: "DELETE" }); },
   async confirmRentalReturn(id) { return request(`/rentals/${encodeURIComponent(id)}/return`, { method: "POST" }); },
   async confirmRentalPickup(id) { return request(`/rentals/${encodeURIComponent(id)}/pickup`, { method: "POST" }); },
+  async getStaffRentals() { return request("/staff/rentals"); },
+  async createMaintenanceReport(report) { return request("/staff/maintenance", { method: "POST", body: report }); },
+  async getMaintenanceReports() { return request("/technician/maintenance"); },
+  async updateMaintenanceReport(id, status) { return request(`/technician/maintenance/${encodeURIComponent(id)}`, { method: "PATCH", body: { status } }); },
   async getAdminData() {
     const [summary, users, rentals, transactions, cars] = await Promise.all([
       request("/admin/summary"), request("/admin/users"), request("/admin/rentals"), request("/admin/transactions"), request("/cars")
@@ -100,6 +104,8 @@ export const api = {
     return { summary, users, rentals, transactions, cars };
   },
   async updateAdminUser(id, changes) { return request(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }); },
+  async createAdminUser(account) { return request("/admin/users", { method: "POST", body: account }); },
+  async deleteAdminUser(id) { return request(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" }); },
   async updateAdminRental(id, changes) { return request(`/admin/rentals/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }); },
   async cancelAdminRental(id) { return request(`/admin/rentals/${encodeURIComponent(id)}`, { method: "DELETE" }); },
   async createAdminCar(car) { return request("/admin/cars", { method: "POST", body: car }); },

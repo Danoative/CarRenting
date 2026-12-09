@@ -9,7 +9,7 @@ CREATE TABLE users (
   full_name VARCHAR(120) NOT NULL,
   email VARCHAR(190) NOT NULL UNIQUE,
   phone VARCHAR(30) NOT NULL,
-  role ENUM('USER', 'ADMIN') NOT NULL DEFAULT 'USER',
+  role ENUM('USER', 'ADMIN', 'STAFF', 'TECHNICIAN', 'MANAGER') NOT NULL DEFAULT 'USER',
   password_hash VARCHAR(255) NOT NULL,
   is_disabled BOOLEAN NOT NULL DEFAULT FALSE,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -37,7 +37,7 @@ CREATE TABLE cars (
   model VARCHAR(120) NOT NULL,
   car_type VARCHAR(50) NOT NULL,
   license_plate VARCHAR(20) NOT NULL UNIQUE,
-  parking_area ENUM('A1', 'B1') NOT NULL,
+  parking_area ENUM('A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'A16', 'A17', 'A18', 'A19', 'A20') NOT NULL,
   status ENUM('AVAILABLE', 'RENTED', 'MAINTENANCE') NOT NULL DEFAULT 'AVAILABLE',
   daily_rate DECIMAL(12, 0) NOT NULL,
   seats TINYINT UNSIGNED NOT NULL,
@@ -87,3 +87,20 @@ CREATE TABLE transactions (
   CONSTRAINT fk_transactions_user FOREIGN KEY (user_id) REFERENCES users(id),
   INDEX idx_transactions_created (created_at)
 );
+
+CREATE TABLE maintenance_reports (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  rental_id CHAR(12) NOT NULL,
+  car_id CHAR(12) NOT NULL,
+  staff_id CHAR(12) NOT NULL,
+  issue_type ENUM('Missing parts', 'Repair needed') NOT NULL,
+  notes VARCHAR(2000) NOT NULL,
+  status ENUM('Needs inspection', 'In progress', 'Waiting for parts', 'Ready for fleet') NOT NULL DEFAULT 'Needs inspection',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_maintenance_rental FOREIGN KEY (rental_id) REFERENCES rentals(id),
+  CONSTRAINT fk_maintenance_car FOREIGN KEY (car_id) REFERENCES cars(id),
+  CONSTRAINT fk_maintenance_staff FOREIGN KEY (staff_id) REFERENCES users(id),
+  INDEX idx_maintenance_status (status, created_at)
+);
+
