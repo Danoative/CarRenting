@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Technician inbox · Velora</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/technician.css" />
+  </head>
+  <body class="technician-page">
+    <aside class="tech-sidebar">
+      <a class="brand brand-light" href="/homepage"
+        ><span class="brand-mark">V</span
+        ><span><strong>velora</strong><small>TECHNICIAN</small></span></a
+      >
+      <nav>
+        <a class="active" href="#inbox">▤ <span>Inbox</span><b>0</b></a
+        ><a href="#in-progress">◷ <span>In progress</span><b>0</b></a
+        ><a href="#completed">✓ <span>Completed</span></a>
+      </nav>
+      <div class="tech-sidebar-bottom">
+        <span class="tech-avatar">DK</span
+        ><span><strong>Duc Khoa</strong><small>Workshop technician</small></span
+        ><button aria-label="Account menu">···</button>
+      </div>
+    </aside>
+    <main class="tech-main">
+      <header class="topbar technician-topbar">
+        <a class="brand" href="/homepage"><span class="brand-mark">V</span><span><strong>velora</strong><small>CAR RENTAL</small></span></a>
+        <button class="mobile-menu" type="button" aria-label="Toggle navigation">☰</button>
+        <nav class="main-nav workflow-nav" aria-label="Main navigation"></nav>
+        <button class="icon-button theme-toggle" type="button" aria-label="Switch to dark theme"></button>
+      </header>
+      <header class="tech-header">
+        <div>
+          <span class="eyebrow">Workshop</span>
+          <h1>Maintenance inbox</h1>
+          <p>Review return reports and get vehicles ready for the next trip.</p>
+        </div>
+        <button class="icon-button" aria-label="Notifications">♧</button>
+      </header>
+      <div class="tech-content">
+        <section class="tech-inbox">
+          <div class="tech-inbox-head">
+            <div>
+              <h2>Reports</h2>
+              <span>6 items need review</span>
+            </div>
+            <select>
+              <option>All reports</option>
+              <option>Missing parts</option>
+              <option>Repair needed</option>
+            </select>
+          </div>
+          <div class="tech-mail-list">
+            <button class="tech-mail selected">
+              <span class="mail-priority"></span
+              ><span class="mail-car car-coral">🚘</span
+              ><span class="mail-copy"
+                ><strong>Missing rear-view mirror</strong
+                ><small>Staff · Linh Nguyen</small
+                ><span>Honda City RS · CAR-003 · Parking A8</span></span
+              ><span class="mail-time"
+                ><b>10:42</b
+                ><small class="mail-tag missing">Missing parts</small></span
+              >
+            </button>
+            <button class="tech-mail unread">
+              <span class="mail-priority"></span
+              ><span class="mail-car car-sage">🚘</span
+              ><span class="mail-copy"
+                ><strong>Front bumper scratch</strong
+                ><small>Staff · Minh Pham</small
+                ><span>Toyota Corolla Cross · CAR-001 · Parking A12</span></span
+              ><span class="mail-time"
+                ><b>09:18</b
+                ><small class="mail-tag repair">Repair needed</small></span
+              >
+            </button>
+            <button class="tech-mail">
+              <span class="mail-priority"></span
+              ><span class="mail-car car-gold">🚘</span
+              ><span class="mail-copy"
+                ><strong>Floor mat missing</strong
+                ><small>Staff · Linh Nguyen</small
+                ><span>Mazda CX-5 Premium · CAR-002 · Parking A4</span></span
+              ><span class="mail-time"
+                ><b>Yesterday</b
+                ><small class="mail-tag missing">Missing parts</small></span
+              >
+            </button>
+            <button class="tech-mail">
+              <span class="mail-priority"></span
+              ><span class="mail-car car-ocean">🚘</span
+              ><span class="mail-copy"
+                ><strong>Unusual engine sound</strong
+                ><small>Staff · Bao Nguyen</small
+                ><span>VinFast VF 8 · CAR-005 · Parking A15</span></span
+              ><span class="mail-time"
+                ><b>Yesterday</b
+                ><small class="mail-tag repair">Repair needed</small></span
+              >
+            </button>
+            <button class="tech-mail">
+              <span class="mail-priority"></span
+              ><span class="mail-car car-violet">🚘</span
+              ><span class="mail-copy"
+                ><strong>Passenger door handle loose</strong
+                ><small>Staff · Minh Pham</small
+                ><span
+                  >Kia Carnival Signature · CAR-004 · Parking A3</span
+                ></span
+              ><span class="mail-time"
+                ><b>Dec 07</b
+                ><small class="mail-tag repair">Repair needed</small></span
+              >
+            </button>
+          </div>
+        </section>
+        <article class="tech-message">
+          <div class="message-actions">
+            <button>←</button><span>Report 1 of 6</span><button>···</button>
+          </div>
+          <div class="message-heading">
+            <span class="mail-tag missing">Missing parts</span>
+            <h2>Missing rear-view mirror</h2>
+            <p>Honda City RS · CAR-003</p>
+          </div>
+          <div class="message-sender">
+            <span class="row-avatar sage">LN</span>
+            <div>
+              <strong>Linh Nguyen <small>· Staff</small></strong
+              ><span>Today at 10:42 AM · Return inspection</span>
+            </div>
+            <button>Reply</button>
+          </div>
+          <div class="message-body">
+            <p>Hi workshop,</p>
+            <p>
+              The customer returned the vehicle this morning. During the
+              walk-around, I noticed the interior rear-view mirror is missing.
+              The windshield mount is still in place.
+            </p>
+            <p>
+              Please inspect the vehicle and replace the mirror before it goes
+              back into the available fleet.
+            </p>
+            <div class="message-vehicle">
+              <span>🚘</span>
+              <div>
+                <small>Vehicle</small><strong>Honda City RS</strong
+                ><span>CAR-003 · Plate 30L-118.42</span>
+              </div>
+              <div>
+                <small>Current location</small><strong>Parking A8</strong>
+              </div>
+            </div>
+          </div>
+          <div class="message-footer">
+            <label
+              >Update work status<select>
+                <option>Needs inspection</option>
+                <option>In progress</option>
+                <option>Waiting for parts</option>
+                <option>Ready for fleet</option>
+              </select></label
+            ><button class="button">Save update</button>
+          </div>
+        </article>
+      </div>
+    </main>
+    <script type="module" src="/technician.js"></script>
+  </body>
+</html>
