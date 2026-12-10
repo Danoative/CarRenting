@@ -94,6 +94,10 @@ function todayDateInput() {
     .slice(0, 10);
 }
 
+function localTimeZone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "local time";
+}
+
 function currentPath() {
   const path = window.location.pathname.replace(/\/$/, "");
   return path || "/homepage";
@@ -205,7 +209,7 @@ function renderRentalForm() {
     );
   const selectedId = window.__selectedCarId || "CAR-001";
   return shell(
-    `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Plan your drive</span><h1>Reserve a car<br /><em>that fits the day.</em></h1><p>Tell us who is driving, choose a car, and set a window of at least two hours.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap booking-layout"><form id="rental-form" class="booking-form"><div class="form-section"><div class="form-section-title"><span class="step-number">01</span><div><h2>Driver details</h2><p>All fields marked with * are required.</p></div></div><div class="form-grid"><label>Driver license ID *<input name="driverLicenseId" required placeholder="e.g. B2-884193" /></label><label>Driver class *<select name="driverClass" required><option value="">Select class</option><option>B1</option><option>B2</option></select></label><label>Full name *<input name="fullName" value="${escapeHtml(user.name)}" required /></label><label>Phone number *<input name="phone" value="${escapeHtml(user.phone || "")}" required placeholder="+84 ..." /></label><label>Email address *<input type="email" name="email" value="${escapeHtml(user.email)}" required /></label><label>Nationality *<input name="nationality" value="Vietnamese" required /></label><label class="span-2">Address *<input name="address" required placeholder="Street, district, city" /></label><label>Birth year *<input type="number" name="birthYear" min="1900" max="${new Date().getFullYear() - 18}" placeholder="1998" required /><small class="field-hint">Drivers must be at least 18.</small></label></div></div><div class="form-section"><div class="form-section-title"><span class="step-number">02</span><div><h2>Choose a car</h2><p>Only available cars can be reserved.</p></div><button type="button" class="button button-small button-outline section-action" data-action="open-car-table">View availability ${icons.arrow}</button></div><div class="car-select-grid">${bookingCarOptions(selectedId)}</div><input type="hidden" name="carId" id="selected-car" value="${selectedId}" required /><div class="selected-car-summary" id="selected-car-summary">${selectedCarSummary(selectedId)}</div></div><div class="form-section"><div class="form-section-title"><span class="step-number">03</span><div><h2>Rental window</h2><p>We need at least two hours between pickup and return.</p></div></div><div class="form-grid date-grid"><label>Rental start *<input type="datetime-local" name="start" min="${todayDateInput()}T08:00" required /></label><label>Rental end *<input type="datetime-local" name="end" required /></label></div><div class="validation-note">${icons.check}<span>Time conflicts are checked before payment. Same-day pickup is available from 08:00 to 22:00.</span></div></div><div class="booking-submit-row"><span>You'll confirm payment on the next step.</span><button class="button" type="submit">Continue to payment ${icons.arrow}</button></div></form><aside class="booking-aside"><div class="aside-card"><span class="eyebrow">Your checklist</span><ul class="check-list"><li>${icons.check}<span>Valid B1 or B2 driving license</span></li><li>${icons.check}<span>Driver is 18 years or older</span></li><li>${icons.check}<span>Rental window is longer than 2 hours</span></li><li>${icons.check}<span>One active reservation per account</span></li></ul></div><div class="aside-card aside-card-soft"><span class="eyebrow">Need a hand?</span><p>Our team is available every day from 08:00 to 22:00.</p><a class="card-link" href="mailto:hello@velora.test">hello@velora.test ${icons.arrow}</a></div></aside></section>`,
+    `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Plan your drive</span><h1>Reserve a car<br /><em>that fits the day.</em></h1><p>Tell us who is driving, choose a car, and set a window of at least two hours.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap booking-layout"><form id="rental-form" class="booking-form"><div class="form-section"><div class="form-section-title"><span class="step-number">01</span><div><h2>Driver details</h2><p>All fields marked with * are required.</p></div></div><div class="form-grid"><label>Driver license ID *<input name="driverLicenseId" required placeholder="e.g. B2-884193" /></label><label>Driver class *<select name="driverClass" required><option value="">Select class</option><option>B1</option><option>B2</option></select></label><label>Full name *<input name="fullName" value="${escapeHtml(user.name)}" required /></label><label>Phone number *<input name="phone" value="${escapeHtml(user.phone || "")}" required placeholder="+84 ..." /></label><label>Email address *<input type="email" name="email" value="${escapeHtml(user.email)}" required /></label><label>Nationality *<input name="nationality" value="Vietnamese" required /></label><label class="span-2">Address *<input name="address" required placeholder="Street, district, city" /></label><label>Birth year *<input type="number" name="birthYear" min="1900" max="${new Date().getFullYear() - 18}" placeholder="1998" required /><small class="field-hint">Drivers must be at least 18.</small></label></div></div><div class="form-section"><div class="form-section-title"><span class="step-number">02</span><div><h2>Choose a car</h2><p>Only available cars can be reserved.</p></div><button type="button" class="button button-small button-outline section-action" data-action="open-car-table">View availability ${icons.arrow}</button></div><div class="car-select-grid">${bookingCarOptions(selectedId)}</div><input type="hidden" name="carId" id="selected-car" value="${selectedId}" required /><div class="selected-car-summary" id="selected-car-summary">${selectedCarSummary(selectedId)}</div></div><div class="form-section"><div class="form-section-title"><span class="step-number">03</span><div><h2>Rental window</h2><p>We need at least two hours between pickup and return.</p></div></div><div class="form-grid date-grid"><label>Rental start *<input type="datetime-local" name="start" min="${todayDateInput()}T08:00" required /></label><label>Rental end *<input type="datetime-local" name="end" required /></label></div><div class="validation-note">${icons.check}<span>Times are entered in ${escapeHtml(localTimeZone())} and sent with timezone information. Time conflicts are checked before payment. Same-day pickup is available from 08:00 to 22:00.</span></div></div><div class="booking-submit-row"><span>You'll confirm payment on the next step.</span><button class="button" type="submit">Continue to payment ${icons.arrow}</button></div></form><aside class="booking-aside"><div class="aside-card"><span class="eyebrow">Your checklist</span><ul class="check-list"><li>${icons.check}<span>Valid B1 or B2 driving license</span></li><li>${icons.check}<span>Driver is 18 years or older</span></li><li>${icons.check}<span>Rental window is longer than 2 hours</span></li><li>${icons.check}<span>One active reservation per account</span></li></ul></div><div class="aside-card aside-card-soft"><span class="eyebrow">Need a hand?</span><p>Our team is available every day from 08:00 to 22:00.</p><a class="card-link" href="mailto:hello@velora.test">hello@velora.test ${icons.arrow}</a></div></aside></section>`,
     "/rentalform",
   );
 }
@@ -488,6 +492,8 @@ function handleForm(form) {
       "CAR-005": "VinFast VF 8",
     };
     const draft = Object.fromEntries(new FormData(form).entries());
+    draft.start = start.toISOString();
+    draft.end = end.toISOString();
     draft.carModel = carNames[draft.carId];
     draft.estimatedTotal = Math.ceil(duration / 24) * carRates[draft.carId];
     saveDraft(draft);
@@ -698,7 +704,7 @@ function bindGlobalEvents() {
           )
           .join(
             "",
-          )}</select></label><label>Rental start<input type="datetime-local" name="start" value="${local(start)}" required /></label><label>Rental end<input type="datetime-local" name="end" value="${local(end)}" required /></label><button class="button" type="submit">Save reservation</button></form>`,
+          )}</select></label><label>Rental start (${escapeHtml(localTimeZone())})<input type="datetime-local" name="start" value="${local(start)}" required /></label><label>Rental end (${escapeHtml(localTimeZone())})<input type="datetime-local" name="end" value="${local(end)}" required /></label><button class="button" type="submit">Save reservation</button></form>`,
       );
     }
     if (
@@ -854,9 +860,12 @@ function bindGlobalEvents() {
     }
     if (event.target.id === "admin-rental-form") {
       try {
+        const values = Object.fromEntries(new FormData(event.target));
+        values.start = new Date(values.start).toISOString();
+        values.end = new Date(values.end).toISOString();
         await api.updateAdminRental(
           event.target.dataset.rentalId,
-          Object.fromEntries(new FormData(event.target)),
+          values,
         );
         closeModal();
         const data = await api.getAdminData();

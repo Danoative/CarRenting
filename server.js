@@ -2,6 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { URL } = require("node:url");
+const { authorizePage, requiredRolesForPage } = require("./pageAuthorization");
 
 const PORT = Number(process.env.PORT || 5173);
 const FRONTEND_ROOT = path.join(__dirname, "frontend");
@@ -26,7 +27,7 @@ function safeFilePath(requestPath) {
   return relative.startsWith("..") || path.isAbsolute(relative) ? null : candidate;
 }
 
-function sendFile(response, filePath) {
+function sendFile(response, filePath, cacheControl = "no-cache") {
   fs.readFile(filePath, (error, data) => {
     if (error) {
       response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
@@ -37,13 +38,13 @@ function sendFile(response, filePath) {
     const extension = path.extname(filePath).toLowerCase();
     response.writeHead(200, {
       "Content-Type": MIME_TYPES[extension] || "application/octet-stream",
-      "Cache-Control": "no-cache"
+      "Cache-Control": cacheControl
     });
     response.end(data);
   });
 }
 
-const server = http.createServer((request, response) => {
+const server = http.createServer(async (request, response) => {
   if (request.method !== "GET" && request.method !== "HEAD") {
     response.writeHead(405, { Allow: "GET, HEAD" });
     response.end();
@@ -59,6 +60,29 @@ const server = http.createServer((request, response) => {
     return;
   }
 
+  const relativePath = path.relative(FRONTEND_ROOT, filePath);
+  const allowedRoles = requiredRolesForPage(relativePath);
+  if (allowedRoles) {
+    const access = await authorizePage(request.headers.cookie, allowedRoles);
+    if (access !== "allowed") {
+      if (access === "unavailable") {
+        response.writeHead(503, {
+          "Cache-Control": "no-store",
+          "Content-Type": "text/plain; charset=utf-8",
+        });
+        response.end("Could not verify access to this page.");
+        return;
+      }
+
+      response.writeHead(302, {
+        "Cache-Control": "no-store",
+        Location: access === "unauthenticated" ? "/login" : "/homepage",
+      });
+      response.end();
+      return;
+    }
+  }
+
   if (!path.extname(filePath)) {
     filePath = path.join(FRONTEND_ROOT, "index.html");
   }
@@ -72,7 +96,7 @@ const server = http.createServer((request, response) => {
       }
       response.writeHead(200, {
         "Content-Type": MIME_TYPES[path.extname(filePath).toLowerCase()] || "application/octet-stream",
-        "Cache-Control": "no-cache"
+        "Cache-Control": allowedRoles ? "no-store" : "no-cache"
       });
       response.end();
     });
@@ -81,7 +105,7 @@ const server = http.createServer((request, response) => {
 
   fs.stat(filePath, (error, stats) => {
     if (!error && stats.isFile()) {
-      sendFile(response, filePath);
+      sendFile(response, filePath, allowedRoles ? "no-store" : "no-cache");
       return;
     }
 

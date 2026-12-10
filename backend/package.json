@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node src/server.js",
     "start": "node src/server.js",
+    "test": "node --test",
     "seed:demo-users": "node scripts/seed-demo-users.js"
   },
   "dependencies": {

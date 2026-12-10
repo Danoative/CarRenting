@@ -23,6 +23,16 @@ npm run dev
 
 The backend placeholder listens on `http://localhost:4000` and exposes `/api/health`. All other routes intentionally return `501 NOT_IMPLEMENTED` until the backend is implemented. See [BACKEND_GUIDE.md](./BACKEND_GUIDE.md).
 
+### Use from devices on the same network
+
+Both servers listen on all network interfaces. To open Velora from another device, use the host computer's private IPv4 address (find it with `ipconfig` on Windows), for example `http://192.168.0.106:5173`. The frontend automatically targets the API at the same host on port `4000`.
+
+The API only accepts browser origins listed in `CLIENT_ORIGINS`. Copy `backend/.env.example` to `backend/.env`, replace `YOUR_LAN_IP` with the host computer's private IPv4 address, and restart the backend. Keep the exact frontend origins, including the port; do not use `*` because the API uses credentialed requests. Ensure the host firewall allows inbound TCP ports `5173` and `4000` on the Private network profile, and keep the devices on the same non-guest network.
+
+Verify from another device by opening `http://<HOST_LAN_IP>:4000/api/health`; it should return JSON with `"status":"ok"`. Then open `http://<HOST_LAN_IP>:5173` to use the app.
+
+Staff, technician, and manager page requests are checked by the frontend server against the backend session before their HTML is returned. The frontend server expects the API at `http://127.0.0.1:4000/api` by default; set `VELORA_API_BASE_URL` on the frontend server if the backend address differs, and keep the browser-facing API base configured to match. The frontend and API must use the same browser-visible hostname so the `HttpOnly` session cookie reaches both servers. The API also enforces role permissions independently for protected data and actions.
+
 ## Demo accounts
 
 - Admin: `admin@velora.test` / `admin123`

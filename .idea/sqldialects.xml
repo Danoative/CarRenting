@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="SqlDialectMappings">
-    <file url="file://$PROJECT_DIR$/backend/migrations/20261207_add_user_disabled.sql" dialect="MySQL" />
-    <file url="file://$PROJECT_DIR$/backend/migrations/20261208_add_rental_checkpoints.sql" dialect="MySQL" />
-    <file url="file://$PROJECT_DIR$/backend/migrations/20261208_create_user_id_sequence.sql" dialect="MySQL" />
-    <file url="file://$PROJECT_DIR$/backend/migrations/20261209_staff_technician_workflows.sql" dialect="MySQL" />
-    <file url="file://$PROJECT_DIR$/backend/migrations/20261210_manager_approval_queue.sql" dialect="MySQL" />
-    <file url="file://$PROJECT_DIR$/backend/migrations/20261210_technician_direct_repairs.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/backend/reset-database.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/backend/schema.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/backend/seed-cars.sql" dialect="MySQL" />

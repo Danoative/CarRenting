@@ -11,6 +11,7 @@ const {
 } = require("../models/userModel");
 const pool = require("../db");
 const { hashPassword } = require("../auth/password");
+const { validateRentalWindow } = require("../validation/rentalValidation");
 
 async function getAdminSummary(request, response, next) {
   try {
@@ -158,21 +159,21 @@ async function deleteAdminUser(request, response, next) {
 
 async function updateAdminRental(request, response, next) {
   const { carId, start, end } = request.body ?? {};
-  const startDate = typeof start === "string" ? new Date(start) : null;
-  const endDate = typeof end === "string" ? new Date(end) : null;
+  const rentalWindow = validateRentalWindow(start, end);
+  const startDate = rentalWindow.error ? null : rentalWindow.startDate;
+  const endDate = rentalWindow.error ? null : rentalWindow.endDate;
   if (
     !carId ||
     !startDate ||
-    !endDate ||
-    Number.isNaN(startDate.getTime()) ||
-    Number.isNaN(endDate.getTime()) ||
-    endDate - startDate <= 2 * 3600000
+    !endDate
   )
     return response
       .status(422)
       .json({
         error: "INVALID_RENTAL_WINDOW",
-        message: "Select a car and a rental window longer than two hours.",
+        message:
+          rentalWindow.error ||
+          "Select a car and a rental window longer than two hours.",
       });
   const connection = await pool.getConnection();
   try {
