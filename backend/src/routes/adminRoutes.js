@@ -5,6 +5,8 @@ const { requireRole } = require("../middleware/requireRole");
 const {
   getAdminSummary,
   getAdminUsers,
+  getAdminRentals,
+  getAdminTransactions,
 } = require("../controllers/adminController");
 
 const router = express.Router();
@@ -18,5 +20,11 @@ router.get("/summary", getAdminSummary);
 
 // Return account records to authenticated admins.
 router.get("/users", getAdminUsers);
+
+// List reservations for the authenticated administrator.
+router.get("/rentals", getAdminRentals);
+
+// List payment transactions for the authenticated administrator.
+router.get("/transactions", getAdminTransactions);
 
 module.exports = router;

@@ -9,8 +9,8 @@ const { getSession } = require("./auth/session");
 
 const carRoutes = require("./routes/carRoutes");
 const authRoutes = require("./routes/userRoutes");
-
 const adminRoutes = require("./routes/adminRoutes");
+const rentalRoutes = require("./routes/rentalRoutes");
 
 const { requireTrustedOrigin } = require("./middleware/requireTrustedOrigin");
 
@@ -139,6 +139,9 @@ authApp.use("/api", authRoutes);
 // Mount protected dashboard routes.
 authApp.use("/api/admin", adminRoutes);
 
+// Mount customer rental routes.
+authApp.use("/api/rentals", rentalRoutes);
+
 // Return a JSON error when the request body cannot be parsed.
 authApp.use((error, request, response, next) => {
   if (error.type === "entity.parse.failed") {
@@ -171,9 +174,12 @@ const server = http.createServer(async (request, response) => {
   // Forward authentication POST requests to the Express application
   if (
     request.method === "POST" &&
-    ["/api/auth/register", "/api/auth/login", "/api/auth/logout"].includes(
-      request.url.split("?")[0],
-    )
+    [
+      "/api/auth/register",
+      "/api/auth/login",
+      "/api/auth/logout",
+      "/api/rentals",
+    ].includes(request.url.split("?")[0])
   ) {
     response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
@@ -217,14 +223,38 @@ const server = http.createServer(async (request, response) => {
 
   if (
     request.method === "GET" &&
-    ["/api/admin/summary", "/api/admin/users"].includes(
-      request.url.split("?")[0],
-    )
+    [
+      "/api/admin/summary",
+      "/api/admin/users",
+      "/api/admin/rentals",
+      "/api/admin/transactions",
+    ].includes(request.url.split("?")[0])
   ) {
     // Forward implemented dashboard routes to the protected router.
     response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
 
+    authApp(request, response);
+    return;
+  }
+
+  if (
+    request.method === "GET" &&
+    request.url.split("?")[0] === "/api/rentals/me"
+  ) {
+    // Forward the current user's rental request to Express.
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
+
+    authApp(request, response);
+    return;
+  }
+  // Forward DELETE /api/rentals/:id to the rental router.
+  const pathname = request.url.split("?")[0];
+
+  if (request.method === "DELETE" && /^\/api\/rentals\/[^/]+$/.test(pathname)) {
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
     authApp(request, response);
     return;
   }

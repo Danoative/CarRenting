@@ -37,5 +37,68 @@ async function getSummary() {
     totalAdmins: Number(users.totalAdmins || 0),
   };
 }
+async function findRentalsForAdmin({ carId, status, carStatus }) {
+  const conditions = [];
+  const values = [];
 
-module.exports = { getSummary };
+  // Add only the filters supplied by the admin.
+  if (carId) {
+    conditions.push("r.car_id = ?");
+    values.push(carId);
+  }
+
+  if (status) {
+    conditions.push("r.status = ?");
+    values.push(status);
+  }
+
+  if (carStatus) {
+    conditions.push("c.status = ?");
+    values.push(carStatus);
+  }
+
+  // Filter values are passed separately as query parameters.
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  const [rows] = await pool.execute(
+    `SELECT
+       r.id,
+       r.transaction_id AS transactionId,
+       u.full_name AS userName,
+       r.car_id AS carId,
+       c.model AS carModel,
+       r.rental_start AS startAt,
+       r.rental_end AS endAt,
+       r.total_amount AS total,
+       r.payment_method AS paymentMethod,
+       r.status
+     FROM rentals AS r
+     JOIN users AS u ON u.id = r.user_id
+     JOIN cars AS c ON c.id = r.car_id
+     ${where}
+     ORDER BY r.created_at DESC, r.id DESC`,
+    values,
+  );
+
+  return rows;
+}
+async function findTransactionsForAdmin() {
+  // Include the account holder's name for the dashboard's Customer column.
+  const [rows] = await pool.execute(`
+    SELECT
+      t.id,
+      t.rental_id AS rentalId,
+      u.full_name AS userName,
+      t.payment_method AS method,
+      t.amount,
+      t.status,
+      t.created_at AS createdAt
+    FROM transactions AS t
+    JOIN users AS u ON u.id = t.user_id
+    ORDER BY t.created_at DESC, t.id DESC
+  `);
+
+  return rows;
+}
+
+module.exports = { getSummary, findRentalsForAdmin, findTransactionsForAdmin };
