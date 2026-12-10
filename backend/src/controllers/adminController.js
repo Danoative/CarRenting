@@ -512,7 +512,7 @@ async function patchAdminTransaction(request, response, next) {
     }
   }
   if (
-    !new Set(["Mobile Banking", "Credit Card", "Cash"]).has(method) ||
+    !new Set(["Mobile Banking", "Credit Card", "Credit Card / Debit Card", "Cash"]).has(method) ||
     !Number.isFinite(Number(amount)) ||
     Number(amount) <= 0 ||
     Number(amount) > 999999999999
@@ -568,10 +568,14 @@ async function getAdminRentals(request, response, next) {
   try {
     const carId = request.query.carId || "ALL";
     const status = request.query.status || "ALL";
+    const carStatus = request.query.carStatus || "ALL";
     if (
       typeof carId !== "string" ||
+      (carId !== "ALL" && (!carId.trim() || carId.trim().length > 12)) ||
       typeof status !== "string" ||
-      !["ALL", "Confirmed", "Cancelled", "Completed"].includes(status)
+      !["ALL", "Confirmed", "Cancelled", "Completed"].includes(status) ||
+      typeof carStatus !== "string" ||
+      !["ALL", "AVAILABLE", "RENTED", "MAINTENANCE"].includes(carStatus)
     ) {
       return response
         .status(422)
@@ -580,7 +584,7 @@ async function getAdminRentals(request, response, next) {
           message: "Rental filters are invalid.",
         });
     }
-    return response.status(200).json(await getRentals({ carId, status }));
+    return response.status(200).json(await getRentals({ carId: carId.trim(), status, carStatus }));
   } catch (error) {
     next(error);
   }
