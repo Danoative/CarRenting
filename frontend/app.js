@@ -111,6 +111,8 @@ function setTheme(nextTheme) {
 function showToast(message, type = "info") {
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
+  toast.setAttribute("role", type === "error" ? "alert" : "status");
+  toast.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
   toast.innerHTML = `<span class="toast-dot"></span><span>${escapeHtml(message)}</span>`;
   toastRoot.append(toast);
   window.setTimeout(() => toast.remove(), 3600);
@@ -140,6 +142,7 @@ function shell(content, activePath = "/homepage") {
           ${navItems.map(([path, label]) => `<a class="${activePath === path ? "is-active" : ""}" href="${path}" data-route="${path}">${label}</a>`).join("")}
           ${["STAFF", "MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/staff.html">Staff desk</a>' : ""}
           ${["TECHNICIAN", "MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/technician.html">Technician inbox</a>' : ""}
+          ${["MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/manager.html">Manager inbox</a>' : ""}
           ${isAdmin && window.__adminDashboardPath ? `<a class="${activePath === window.__adminDashboardPath ? "is-active" : ""}" href="${window.__adminDashboardPath}" data-route="${window.__adminDashboardPath}">Admin dashboard</a>` : ""}
         </nav>
         <div class="topbar-actions">
@@ -313,7 +316,9 @@ function renderCars() {
 
 function carRow(car) {
   const available = car.status === "AVAILABLE";
-  return `<tr><td><div class="table-car"><span class="table-car-icon car-${car.accent}">${icons.car}</span><span><strong>${escapeHtml(car.model)}</strong><small>${escapeHtml(car.id)} · ${escapeHtml(car.plate)}</small></span></div></td><td>${escapeHtml(car.type)}<small class="table-subtext">${escapeHtml(car.seats)} seats · ${escapeHtml(car.transmission)}</small></td><td>Parking ${escapeHtml(car.area)}</td><td>${formatMoney(car.rate)}<small class="table-subtext">per day</small></td><td><span class="status-pill status-${available ? "available" : "offline"}">${available ? "Available" : "Unavailable"}</span></td><td><button class="button button-small button-outline" ${!available ? "disabled" : ""} data-action="choose-car" data-car-id="${car.id}">${available ? "Reserve" : "Unavailable"}</button></td></tr>`;
+  const statusClass = { AVAILABLE: "available", RENTED: "rented", MAINTENANCE: "maintenance" }[car.status] || "offline";
+  const statusLabel = { AVAILABLE: "Available", RENTED: "Rented", MAINTENANCE: "Maintenance" }[car.status] || "Unavailable";
+  return `<tr><td><div class="table-car"><span class="table-car-icon car-${car.accent}">${icons.car}</span><span><strong>${escapeHtml(car.model)}</strong><small>${escapeHtml(car.id)} · ${escapeHtml(car.plate)}</small></span></div></td><td>${escapeHtml(car.type)}<small class="table-subtext">${escapeHtml(car.seats)} seats · ${escapeHtml(car.transmission)}</small></td><td>Parking ${escapeHtml(car.area)}</td><td>${formatMoney(car.rate)}<small class="table-subtext">per day</small></td><td><span class="status-pill status-${statusClass}">${statusLabel}</span></td><td><button class="button button-small button-outline" ${!available ? "disabled" : ""} data-action="choose-car" data-car-id="${car.id}">${available ? "Reserve" : statusLabel}</button></td></tr>`;
 }
 
 async function renderAdmin() {

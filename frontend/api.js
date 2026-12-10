@@ -95,7 +95,9 @@ export const api = {
   async confirmRentalPickup(id) { return request(`/rentals/${encodeURIComponent(id)}/pickup`, { method: "POST" }); },
   async getStaffRentals() { return request("/staff/rentals"); },
   async createMaintenanceReport(report) { return request("/staff/maintenance", { method: "POST", body: report }); },
+  async createTechnicianRepairRequest(report) { return request("/technician/maintenance", { method: "POST", body: report }); },
   async getMaintenanceReports() { return request("/technician/maintenance"); },
+  async getManagerReports() { return request("/staff/maintenance"); },
   async updateMaintenanceReport(id, status) { return request(`/technician/maintenance/${encodeURIComponent(id)}`, { method: "PATCH", body: { status } }); },
   async getAdminData() {
     const [summary, users, rentals, transactions, cars] = await Promise.all([

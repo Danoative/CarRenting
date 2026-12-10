@@ -2210,7 +2210,7 @@ select:focus {
   margin-top: 10px;
 }
 .toast-root {
-  bottom: 22px;
+  top: 22px;
   display: grid;
   gap: 8px;
   position: fixed;
@@ -2544,3 +2544,22 @@ select:focus {
     padding: 20px;
   }
 }
+
+/* Dark theme accent cards keep readable foreground contrast. */
+html[data-theme="dark"] .feature-card-accent { background: #573d2b; color: #f7e6d5; }
+html[data-theme="dark"] .feature-card-accent .feature-number,
+html[data-theme="dark"] .feature-card-accent p,
+html[data-theme="dark"] .feature-card-accent .card-link { color: #f1cfad; }
+html[data-theme="dark"] .feature-card-accent .feature-icon { background: rgba(255,255,255,.12); color: #f3bc8d; }
+html[data-theme="dark"] .stat-card-accent { background: #573d2b; border-color: #79563d; }
+html[data-theme="dark"] .stat-card-accent .eyebrow,
+html[data-theme="dark"] .stat-card-accent .stat-caption { color: #f1cfad; }
+
+html[data-theme="dark"] .feature-card-accent p { color: #f1cfad; }
+
+/* Accessible, dismissible status and warning popups for staff workflows. */
+.workflow-toast { align-items: center; background: var(--teal); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); color: #fff; display: flex; gap: 18px; justify-content: space-between; max-width: min(520px, calc(100vw - 32px)); padding: 15px 18px; position: fixed; right: 20px; top: 18px; z-index: 1000; }
+.workflow-toast[role="alert"] { background: #8b433a; border-color: #a85a4d; }
+.workflow-toast button { background: transparent; border: 0; color: inherit; cursor: pointer; font-size: 1.3rem; line-height: 1; padding: 2px 5px; }
+.workflow-toast:focus { outline: 3px solid var(--accent); outline-offset: 3px; }
+html[data-theme="dark"] .workflow-toast { color: #fff; }
