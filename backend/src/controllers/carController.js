@@ -1,4 +1,30 @@
-const { findCarById, findCars } = require("../models/carModel");
+const {
+  findCarById,
+  findCars,
+  insertCar,
+  updateCarById,
+  deleteCarById,
+} = require("../models/carModel");
+const {
+  validateNewCar,
+  validateCarPatch,
+} = require("../validation/carValidation");
+
+function toCarResponse(row) {
+  // Keep the same response format for car details and updates.
+  return {
+    id: row.id,
+    model: row.model,
+    type: row.car_type,
+    plate: row.license_plate,
+    area: row.parking_area,
+    rate: Number(row.daily_rate),
+    status: row.status,
+    seats: row.seats,
+    fuel: row.fuel,
+    transmission: row.transmission,
+  };
+}
 
 async function getCarById(request, response, next) {
   try {
@@ -11,19 +37,7 @@ async function getCarById(request, response, next) {
       });
     }
 
-    // Convert database column names to the existing API response shape.
-    return response.status(200).json({
-      id: row.id,
-      model: row.model,
-      type: row.car_type,
-      plate: row.license_plate,
-      area: row.parking_area,
-      rate: Number(row.daily_rate),
-      status: row.status,
-      seats: row.seats,
-      fuel: row.fuel,
-      transmission: row.transmission,
-    });
+    return response.status(200).json(toCarResponse(row));
   } catch (error) {
     // Let the application error handler log the stack trace.
     next(error);
@@ -94,4 +108,84 @@ async function listCars(request, response) {
   }
 }
 
-module.exports = { getCarById, listCars };
+async function createCar(request, response, next) {
+  try {
+    // Return a validation error before writing to MySQL.
+    const result = validateNewCar(request.body);
+    if (result.error) {
+      return response.status(422).json({
+        error: "INVALID_CAR",
+        message: result.error,
+      });
+    }
+
+    const car = result.value;
+    await insertCar(car);
+
+    // Point the client to the existing public car detail endpoint.
+    return response.location(`/api/cars/${car.id}`).status(201).json(car);
+  } catch (error) {
+    // Both the car ID and the license plate must be unique.
+    if (error.code === "ER_DUP_ENTRY") {
+      return response.status(409).json({
+        error: "CAR_ALREADY_EXISTS",
+        message: "A car with this ID or license plate already exists.",
+      });
+    }
+
+    next(error);
+  }
+}
+
+async function patchCar(request, response, next) {
+  try {
+    // Reject invalid or empty patches before writing to MySQL.
+    const validation = validateCarPatch(request.body);
+    if (validation.error) {
+      return response.status(422).json({
+        error: "INVALID_CAR_UPDATE",
+        message: validation.error,
+      });
+    }
+
+    const result = await updateCarById(request.params.id, validation.value);
+    if (result.error) {
+      return response.status(result.status).json({
+        error: result.error,
+        message: result.message,
+      });
+    }
+
+    return response.status(200).json(toCarResponse(result.row));
+  } catch (error) {
+    // The license plate must remain unique across the fleet.
+    if (error.code === "ER_DUP_ENTRY") {
+      return response.status(409).json({
+        error: "PLATE_ALREADY_EXISTS",
+        message: "Another car already uses this license plate.",
+      });
+    }
+    next(error);
+  }
+}
+
+async function deleteCar(request, response, next) {
+  try {
+    // Read the car ID from the URL after the admin middleware has run.
+    const result = await deleteCarById(request.params.id);
+
+    if (result.error) {
+      return response.status(result.status).json({
+        error: result.error,
+        message: result.message,
+      });
+    }
+
+    // A successful DELETE returns an empty response body.
+    return response.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { getCarById, listCars, createCar, patchCar, deleteCar };

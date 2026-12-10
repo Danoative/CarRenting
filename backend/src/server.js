@@ -116,7 +116,7 @@ function sendJson(response, status, body) {
     "Access-Control-Allow-Origin": CLIENT_ORIGIN,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Headers": "Content-Type",
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Content-Type": "application/json; charset=utf-8",
   });
   response.end(JSON.stringify(body));
@@ -179,6 +179,7 @@ const server = http.createServer(async (request, response) => {
       "/api/auth/login",
       "/api/auth/logout",
       "/api/rentals",
+      "/api/admin/cars",
     ].includes(request.url.split("?")[0])
   ) {
     response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
@@ -249,9 +250,20 @@ const server = http.createServer(async (request, response) => {
     authApp(request, response);
     return;
   }
-  // Forward DELETE /api/rentals/:id to the rental router.
   const pathname = request.url.split("?")[0];
 
+  // Forward admin requests that update or delete a specific car.
+  if (
+    ["PATCH", "DELETE"].includes(request.method) &&
+    /^\/api\/admin\/cars\/[^/]+$/.test(pathname)
+  ) {
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
+    authApp(request, response);
+    return;
+  }
+
+  // Forward rental cancellation requests to the rental router.
   if (request.method === "DELETE" && /^\/api\/rentals\/[^/]+$/.test(pathname)) {
     response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
