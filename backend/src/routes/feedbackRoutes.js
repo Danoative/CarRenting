@@ -5,6 +5,7 @@ const {
   createFeedback,
   listMyFeedback,
   listStaffFeedback,
+  addCustomerFeedbackMessage,
   updateFeedbackStatus,
   addCustomerFeedbackReply,
   createStaffReport,
@@ -17,6 +18,7 @@ const router = express.Router();
 
 router.post("/feedback", requireSession, requireRole("USER"), createFeedback);
 router.get("/feedback/me", requireSession, requireRole("USER"), listMyFeedback);
+router.post("/feedback/me/:id/replies", requireSession, requireRole("USER"), addCustomerFeedbackMessage);
 router.get("/staff/feedback", requireSession, requireRole("STAFF", "MANAGER", "ADMIN"), listStaffFeedback);
 router.patch("/staff/feedback/:id", requireSession, requireRole("STAFF", "MANAGER", "ADMIN"), updateFeedbackStatus);
 router.post("/staff/feedback/:id/replies", requireSession, requireRole("STAFF", "MANAGER", "ADMIN"), addCustomerFeedbackReply);

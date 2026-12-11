@@ -19,7 +19,7 @@ const sortOptions = new Map([
   ["price_desc", "daily_rate DESC, id ASC"],
 ]);
 
-async function findCars({ status, area, search, sort }) {
+async function findCars({ status, area, type, search, sort }) {
   // Select SQL ordering only from server-controlled values.
   const orderBy = sortOptions.get(sort);
   if (!orderBy) {
@@ -31,13 +31,14 @@ async function findCars({ status, area, search, sort }) {
          FROM cars
          WHERE (? = 'ALL' OR status = ?)
            AND (? = 'ALL' OR parking_area = ?)
+           AND (? = 'ALL' OR car_type = ?)
            AND (
               id LIKE CONCAT('%', ?, '%')
               OR model LIKE CONCAT('%', ?, '%')
               OR license_plate LIKE CONCAT('%', ?, '%')
               )
           ORDER BY ${orderBy}`,
-    [status, status, area, area, search, search, search],
+    [status, status, area, area, type, type, search, search, search],
   );
   return rows;
 }

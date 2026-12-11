@@ -26,6 +26,7 @@ const {
   listMyFeedback,
   updateFeedbackStatus,
   updateStaffReportStatus,
+  addCustomerFeedbackMessage,
   addCustomerFeedbackReply,
   createStaffReport,
   listStaffReports,
@@ -99,6 +100,47 @@ test("customers can only load their own feedback history", async () => {
   assert.deepEqual(calls[0].parameters, ["USER-0002"]);
   assert.equal(response.body[0].id, 31);
   assert.deepEqual(response.body[0].replies, []);
+});
+
+test("customers can reply to their own open feedback conversations", async () => {
+  calls.length = 0;
+  results.push([[{ id: 31, status: "Open" }], []], [{ insertId: 43 }, []], [{ affectedRows: 1 }, []]);
+  const response = makeResponse();
+
+  await addCustomerFeedbackMessage(
+    { params: { id: "31" }, session: { id: "USER-0002", role: "USER" }, body: { message: "Could you clarify the update?" } },
+    response,
+    (error) => { throw error; },
+  );
+
+  assert.equal(response.statusCode, 201);
+  assert.match(calls[0].sql, /WHERE id = \? AND user_id = \?/);
+  assert.deepEqual(calls[0].parameters, [31, "USER-0002"]);
+  assert.deepEqual(calls[1].parameters, [31, "USER-0002", "Could you clarify the update?"]);
+  assert.match(calls[2].sql, /status = 'Open'/);
+});
+
+test("customers cannot reply to another customer's feedback or a resolved conversation", async () => {
+  calls.length = 0;
+  results.push([[], []], [[{ id: 31, status: "Resolved" }], []]);
+
+  const otherCustomerResponse = makeResponse();
+  await addCustomerFeedbackMessage(
+    { params: { id: "31" }, session: { id: "USER-OTHER", role: "USER" }, body: { message: "Not mine" } },
+    otherCustomerResponse,
+    (error) => { throw error; },
+  );
+  assert.equal(otherCustomerResponse.statusCode, 404);
+
+  const resolvedResponse = makeResponse();
+  await addCustomerFeedbackMessage(
+    { params: { id: "31" }, session: { id: "USER-0002", role: "USER" }, body: { message: "One more question" } },
+    resolvedResponse,
+    (error) => { throw error; },
+  );
+  assert.equal(resolvedResponse.statusCode, 409);
+  assert.equal(resolvedResponse.body.error, "FEEDBACK_RESOLVED");
+  assert.equal(calls.length, 2);
 });
 
 test("staff report status accepts only supported states and updates the report", async () => {

@@ -40,6 +40,43 @@ async function findActiveRentalByUserId(userId, db = pool) {
   return rows[0] ?? null;
 }
 
+async function findRentalHistoryByUserId(userId, db = pool) {
+  const [rows] = await db.execute(
+    `SELECT
+       r.id,
+       r.transaction_id,
+       r.user_id,
+       r.car_id,
+       r.pickup_area,
+       r.return_area,
+       c.model AS car_model,
+       r.driver_license_id,
+       r.driver_class,
+       r.full_name,
+       r.phone,
+       r.email,
+       r.nationality,
+       r.address,
+       r.birth_year,
+       r.rental_start,
+       r.rental_end,
+       r.payment_method,
+       r.payment_timing,
+       r.total_amount,
+       r.status,
+       r.created_at,
+       r.pickup_confirmed_at,
+       r.returned_confirmed_at
+     FROM rentals AS r
+     LEFT JOIN cars AS c ON c.id = r.car_id
+     WHERE r.user_id = ?
+     ORDER BY r.created_at DESC, r.id DESC`,
+    [userId],
+  );
+
+  return rows;
+}
+
 async function createRentalRecord(data) {
   const connection = await pool.getConnection();
 
@@ -285,6 +322,7 @@ async function cancelRentalRecord(rentalId, actor) {
 
 module.exports = {
   findActiveRentalByUserId,
+  findRentalHistoryByUserId,
   createRentalRecord,
   cancelRentalRecord,
 };

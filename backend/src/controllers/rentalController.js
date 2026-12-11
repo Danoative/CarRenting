@@ -1,5 +1,6 @@
 const {
   findActiveRentalByUserId,
+  findRentalHistoryByUserId,
   createRentalRecord,
   cancelRentalRecord,
 } = require("../models/rentalModel");
@@ -50,6 +51,15 @@ async function getMyRental(request, response, next) {
     return response.status(200).json(toRentalResponse(row));
   } catch (error) {
     next(error);
+  }
+}
+
+async function getMyRentalHistory(request, response, next) {
+  try {
+    const rows = await findRentalHistoryByUserId(request.session.id);
+    return response.status(200).json(rows.map(toRentalResponse));
+  } catch (error) {
+    return next(error);
   }
 }
 
@@ -215,6 +225,7 @@ async function confirmRentalReturn(request, response, next) {
 
 module.exports = {
   getMyRental,
+  getMyRentalHistory,
   createRental,
   cancelRental,
   confirmRentalPickup,

@@ -99,6 +99,41 @@ async function listStaffFeedback(request, response, next) {
   }
 }
 
+async function addCustomerFeedbackMessage(request, response, next) {
+  const validation = validateMessage(request.body?.message, "message");
+  const id = Number(request.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    return response.status(422).json({ error: "INVALID_FEEDBACK_ID", message: "Choose a valid customer report." });
+  }
+  if (validation.error) {
+    return response.status(422).json({ error: "INVALID_FEEDBACK_REPLY", message: validation.error });
+  }
+
+  try {
+    const [rows] = await pool.execute(
+      "SELECT id, status FROM customer_feedback WHERE id = ? AND user_id = ? LIMIT 1",
+      [id, request.session.id],
+    );
+    if (!rows.length) {
+      return response.status(404).json({ error: "FEEDBACK_NOT_FOUND", message: "Customer report not found." });
+    }
+    if (rows[0].status === "Resolved") {
+      return response.status(409).json({ error: "FEEDBACK_RESOLVED", message: "This report is resolved and can no longer receive replies." });
+    }
+    const [result] = await pool.execute(
+      "INSERT INTO customer_feedback_replies (feedback_id, author_id, message) VALUES (?, ?, ?)",
+      [id, request.session.id, validation.message],
+    );
+    await pool.execute(
+      "UPDATE customer_feedback SET status = CASE WHEN status = 'Open' THEN 'In progress' ELSE status END WHERE id = ?",
+      [id],
+    );
+    return response.status(201).json({ id: result.insertId, feedbackId: id, message: validation.message });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function updateFeedbackStatus(request, response, next) {
   const { status } = request.body ?? {};
   const id = Number(request.params.id);
@@ -247,6 +282,7 @@ module.exports = {
   createFeedback,
   listMyFeedback,
   listStaffFeedback,
+  addCustomerFeedbackMessage,
   updateFeedbackStatus,
   addCustomerFeedbackReply,
   createStaffReport,

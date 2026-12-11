@@ -8,6 +8,9 @@ const THEME_KEY = "velora-theme";
 const MIN_RENTAL_HOURS = 2;
 let adminRefreshTimer = null;
 let feedbackRefreshStop = null;
+let carFilterTimer = null;
+let carFilterRequest = 0;
+let accountHistoryRequest = 0;
 
 function renderAdminStats(summary) {
   return `<div class="stat-card"><span class="eyebrow">Active customers</span><strong>${summary.onlineUsers}<small> / ${summary.totalUsers}</small></strong><span class="stat-caption">online right now</span></div><div class="stat-card"><span class="eyebrow">Fleet in service</span><strong>${summary.totalCars - summary.maintenanceCars}<small> / ${summary.totalCars}</small></strong><span class="stat-caption">${summary.rentedCars} currently rented</span></div><div class="stat-card"><span class="eyebrow">Cars in maintenance</span><strong>${summary.maintenanceCars}</strong><span class="stat-caption">keep an eye on these</span></div><div class="stat-card stat-card-accent"><span class="eyebrow">Administrators</span><strong>${summary.totalAdmins}</strong><span class="stat-caption">with dashboard access</span></div>`;
@@ -171,6 +174,15 @@ function authShell(content) {
   return `<div class="auth-layout"><div class="auth-visual"><a class="brand brand-light" href="/homepage" data-route="/homepage"><span class="brand-mark">V</span><span><strong>velora</strong><small>CAR RENTAL</small></span></a><div class="auth-visual-copy"><span class="eyebrow light-eyebrow">Move with intention</span><h1>Every trip starts with a better kind of <em>freedom.</em></h1><p>Clean cars, simple booking, and a human touch at every turn.</p><div class="auth-quote"><span class="quote-mark">“</span><p>Everything felt calm from pickup to drop-off.</p><small>— Minh Anh, Velora member</small></div></div></div><div class="auth-panel"><div class="auth-panel-top"><button class="icon-button theme-toggle" data-action="toggle-theme" aria-label="Switch theme">${isDark ? icons.sun : icons.moon}</button><a href="/homepage" data-route="/homepage">Back to home ${icons.arrow}</a></div>${content}</div></div>`;
 }
 
+function carTypeOptions(types, selectedType = "ALL") {
+  const options = new Set((types || []).filter(Boolean));
+  if (selectedType !== "ALL") options.add(selectedType);
+  return [...options]
+    .sort((left, right) => left.localeCompare(right))
+    .map((type) => `<option value="${escapeHtml(type)}" ${type === selectedType ? "selected" : ""}>${escapeHtml(type)}</option>`)
+    .join("");
+}
+
 function renderHome() {
   return shell(
     `
@@ -178,7 +190,7 @@ function renderHome() {
       <div class="hero-copy"><span class="eyebrow">Car rental, considered</span><h1>Go further.<br /><em>Feel at home.</em></h1><p class="hero-lede">Reliable cars for spontaneous escapes, focused work trips, and every plan in between.</p><div class="hero-actions"><a class="button" href="/rentalform" data-route="/rentalform">Find your ride ${icons.arrow}</a><a class="text-link" href="/cardetails" data-route="/cardetails">Explore the fleet <span>↗</span></a></div><div class="hero-proof"><span class="proof-avatars"><i>MA</i><i>LT</i><i>QH</i><b>+2k</b></span><span>Trusted by thoughtful travelers<br /><strong>4.9 / 5 member rating</strong></span></div></div>
       <div class="hero-art"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-car-card"><div class="hero-car-top"><span>FEATURED TODAY</span><span>01 / 04</span></div><div class="car-illustration hero-illustration car-sage"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div><div class="hero-car-footer"><div><small>AVAILABLE NOW</small><h3>Toyota Corolla Cross</h3></div><span class="arrow-round">${icons.arrow}</span></div></div><span class="floating-note note-one">${icons.shield}<span><strong>Inspected</strong><small>before every ride</small></span></span><span class="floating-note note-two">${icons.spark}<span><strong>Flexible</strong><small>pickup locations</small></span></span></div>
     </section>
-    <section class="quick-search section-wrap"><div class="quick-search-label"><span class="eyebrow">Start here</span><strong>Find your next drive</strong></div><form id="quick-search-form" class="search-form"><label><span>Pickup location</span><select name="area"><option value="ALL">All parking areas</option>${Array.from({ length: 20 }, (_, index) => `<option value="A${index + 1}">Parking A${index + 1}</option>`).join("")}</select></label><label><span>Pickup date</span><input type="date" name="date" value="${todayDateInput()}" /></label><label><span>Car type</span><select name="type"><option value="ALL">Any type</option><option>SUV</option><option>Sedan</option><option>MPV</option><option>Electric SUV</option></select></label><button class="button button-dark" type="submit">Search cars ${icons.arrow}</button></form></section>
+    <section class="quick-search section-wrap"><div class="quick-search-label"><span class="eyebrow">Start here</span><strong>Find your next drive</strong></div><form id="quick-search-form" class="search-form"><label><span>Pickup location</span><select name="area"><option value="ALL">All parking areas</option>${Array.from({ length: 20 }, (_, index) => `<option value="A${index + 1}">Parking A${index + 1}</option>`).join("")}</select></label><label><span>Pickup date</span><input type="date" name="date" value="${todayDateInput()}" /></label><label><span>Car type</span><select name="type"><option value="ALL">Any type</option><option>SUV</option><option>Sedan</option><option>MPV</option><option>Electric SUV</option><option>Hatchback</option><option>Pickup</option></select></label><button class="button button-dark" type="submit">Search cars ${icons.arrow}</button></form></section>
     <section class="section-wrap intro-section"><div class="section-heading"><span class="eyebrow">Why Velora</span><h2>Good journeys are made<br />of little details.</h2></div><div class="intro-grid"><article class="feature-card feature-card-dark"><div class="feature-number">01</div><div class="feature-icon">${icons.shield}</div><h3>Ready when you are</h3><p>Every car is checked, cleaned, and prepared before your pickup window.</p><a class="card-link" href="/cardetails" data-route="/cardetails">See availability ${icons.arrow}</a></article><article class="feature-card"><div class="feature-number">02</div><div class="feature-icon feature-icon-soft">${icons.calendar}</div><h3>Booking made easy</h3><p>Choose a car, confirm your time, and keep your whole trip in one place.</p><a class="card-link" href="/rentalform" data-route="/rentalform">Start a booking ${icons.arrow}</a></article><article class="feature-card feature-card-accent"><div class="feature-number">03</div><div class="feature-icon">${icons.spark}</div><h3>Support that feels human</h3><p>Need a change? Our simple rental details view keeps the next step clear.</p><a class="card-link" href="/rentaldetails" data-route="/rentaldetails">View your trip ${icons.arrow}</a></article></div></section>
     <section class="section-wrap fleet-preview"><div class="section-heading heading-row"><div><span class="eyebrow">A considered fleet</span><h2>Pick the feeling<br />for your trip.</h2></div><a class="text-link" href="/cardetails" data-route="/cardetails">View all cars <span>↗</span></a></div><div class="fleet-grid">${fleetCard("Toyota Corolla Cross", "SUV · Hybrid", "980k", "sage", "CAR-001")} ${fleetCard("Honda City RS", "Sedan · Automatic", "720k", "coral", "CAR-003")} ${fleetCard("VinFast VF 8", "Electric SUV", "1.45m", "violet", "CAR-005")}</div></section>
     <section class="statement-section"><div class="statement-inner"><span class="eyebrow light-eyebrow">For the road ahead</span><h2>A car should make the day<br /><em>feel lighter.</em></h2><a class="button button-light" href="/rentalform" data-route="/rentalform">Make a plan ${icons.arrow}</a></div></section>
@@ -222,9 +234,63 @@ async function renderCustomerFeedback() {
 
 function renderCustomerFeedbackHistory(reports) {
   return reports.map((report) => {
-    const replies = (report.replies ?? []).map((reply) => `<article class="feedback-reply"><strong>${escapeHtml(reply.author_role === "STAFF" ? "Staff" : "Velora team")} · ${escapeHtml(reply.author_name)}</strong><p>${escapeHtml(reply.message)}</p><small>${escapeHtml(formatDate(reply.created_at, true))}</small></article>`).join("");
-    return `<article class="feedback-history-card"><div><span class="feedback-category">${escapeHtml(report.category)}</span><span class="feedback-status feedback-status-${escapeHtml(report.status.toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(report.status)}</span></div><p>${escapeHtml(report.message)}</p><small>Sent ${escapeHtml(formatDate(report.created_at, true))}</small>${replies ? `<div class="feedback-replies"><strong>Team response</strong>${replies}</div>` : "<p class='feedback-pending-reply'>Our team will reply here.</p>"}</article>`;
+    const replies = (report.replies ?? []).map((reply) => {
+      const author = reply.author_role === "USER" ? "You" : `Support · ${escapeHtml(reply.author_name)}`;
+      return `<article class="feedback-reply"><strong>${author}</strong><p>${escapeHtml(reply.message)}</p><small>${escapeHtml(formatDate(reply.created_at, true))}</small></article>`;
+    }).join("");
+    const resolved = report.status === "Resolved";
+    const replyForm = resolved
+      ? `<p class="feedback-pending-reply feedback-chat-closed" role="status">This conversation is closed because the report is resolved.</p>`
+      : `<form class="feedback-reply-form customer-feedback-reply-form" data-customer-feedback-reply="${escapeHtml(report.id)}"><label>Message support<textarea name="message" rows="3" maxlength="2000" placeholder="Write a message to our support team..." required></textarea></label><button class="button button-small button-outline" type="submit">Send message</button></form>`;
+    const conversation = `<div class="feedback-replies"><strong>Conversation</strong><article class="feedback-reply"><strong>You</strong><p>${escapeHtml(report.message)}</p><small>${escapeHtml(formatDate(report.created_at, true))}</small></article>${replies}</div>`;
+    return `<article class="feedback-history-card"><div><span class="feedback-category">${escapeHtml(report.category)}</span><span class="feedback-status feedback-status-${escapeHtml(report.status.toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(report.status)}</span></div>${conversation}${replyForm}</article>`;
   }).join("") || "<p class='feedback-empty'>Your submitted reports will appear here.</p>";
+}
+
+function renderAccountRentalHistory(rentals) {
+  if (!rentals.length) return "<p class='account-history-empty'>No reservations have been made yet.</p>";
+  return rentals.map((rental) => `<article class="account-history-card"><div class="account-history-card-head"><strong>${escapeHtml(rental.id)}</strong><span class="status-pill status-${escapeHtml(rental.status.toLowerCase())}">${escapeHtml(rental.status)}</span></div><p>${escapeHtml(rental.carModel || rental.carId)}</p><small>${escapeHtml(formatDate(rental.start, true))} – ${escapeHtml(formatDate(rental.end, true))}</small><small>${escapeHtml(rental.transactionId)} · ${formatMoney(rental.total)}</small></article>`).join("");
+}
+
+function renderAccountFeedbackHistory(reports) {
+  if (!reports.length) return "<p class='account-history-empty'>No customer feedback has been submitted yet.</p>";
+  return reports.map((report) => {
+    const latestReply = report.replies?.at(-1);
+    return `<article class="account-history-card"><div class="account-history-card-head"><strong>${escapeHtml(report.category)}</strong><span class="feedback-status feedback-status-${escapeHtml(report.status.toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(report.status)}</span></div><p>${escapeHtml(report.message)}</p><small>Submitted ${escapeHtml(formatDate(report.created_at, true))}</small>${latestReply ? `<small class="account-history-reply">Latest reply: ${escapeHtml(latestReply.message)}</small>` : ""}</article>`;
+  }).join("");
+}
+
+function renderAccountHistory(rentalsResult, feedbackResult) {
+  const reservations = rentalsResult.status === "fulfilled"
+    ? renderAccountRentalHistory(rentalsResult.value)
+    : `<p class="account-history-error">Reservation history is unavailable: ${escapeHtml(rentalsResult.reason.message)}</p>`;
+  const feedback = feedbackResult.status === "fulfilled"
+    ? renderAccountFeedbackHistory(feedbackResult.value)
+    : `<p class="account-history-error">Feedback history is unavailable: ${escapeHtml(feedbackResult.reason.message)}</p>`;
+  return `<section class="account-history-section"><div class="account-history-section-head"><h3>Reservation history</h3><span>${rentalsResult.status === "fulfilled" ? rentalsResult.value.length : "—"}</span></div><div class="account-history-list">${reservations}</div></section><section class="account-history-section"><div class="account-history-section-head"><h3>Customer feedback</h3><a href="/feedback" data-route="/feedback">View all</a></div><div class="account-history-list">${feedback}</div></section>`;
+}
+
+async function openProfileMenu() {
+  const user = api.getCurrentUser();
+  const requestId = ++accountHistoryRequest;
+  const customer = user?.role === "USER";
+  const historyContent = customer
+    ? `<div id="account-history-content" class="account-history-content"><p class="account-history-empty">Loading your history…</p></div><a class="button button-outline button-full" href="/rentaldetails" data-route="/rentaldetails">View active reservation ${icons.arrow}</a><a class="button button-outline button-full" href="/feedback" data-route="/feedback">Open feedback &amp; reviews ${icons.arrow}</a>`
+    : `<a class="button button-full" href="/rentaldetails" data-route="/rentaldetails">View my reservation ${icons.arrow}</a>`;
+  renderModal(
+    "Your account",
+    `<div class="profile-modal"><div class="profile-modal-avatar">${escapeHtml((user?.name || "V").slice(0, 1).toUpperCase())}</div><h3>${escapeHtml(user?.name || "Velora member")}</h3><p>${escapeHtml(user?.email || "")}</p>${historyContent}<button class="button button-outline button-full" data-action="logout">Log out ${icons.logout}</button></div>`,
+    customer,
+  );
+  if (!customer) return;
+
+  const [rentalsResult, feedbackResult] = await Promise.allSettled([
+    api.getMyRentalHistory(),
+    api.getMyFeedback(),
+  ]);
+  if (requestId !== accountHistoryRequest) return;
+  const history = modalRoot.querySelector("#account-history-content");
+  if (history) history.innerHTML = renderAccountHistory(rentalsResult, feedbackResult);
 }
 
 async function refreshCustomerFeedbackHistory() {
@@ -577,10 +643,12 @@ function renderCars() {
     status: "ALL",
     search: "",
     area: "ALL",
+    type: "ALL",
+    types: [],
   };
   const cars = data.cars;
   return shell(
-    `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">The Velora fleet</span><h1>Find your<br /><em>right kind of ride.</em></h1><p>Every car is staged, inspected, and ready for its next chapter.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap fleet-page"><div class="fleet-toolbar"><div class="availability-legend"><span>Availability</span><span><i class="legend-dot dot-available"></i>Available</span><span><i class="legend-dot dot-rented"></i>Rented</span><span><i class="legend-dot dot-maintenance"></i>Maintenance</span></div><div class="fleet-filters"><label class="search-control">${icons.search}<input id="car-search" class="car-filter" value="${escapeHtml(data.search)}" placeholder="Search model or plate" /></label><select class="car-filter" id="car-status"><option value="ALL" ${data.status === "ALL" ? "selected" : ""}>All statuses</option><option value="AVAILABLE" ${data.status === "AVAILABLE" ? "selected" : ""}>Available</option><option value="RENTED" ${data.status === "RENTED" ? "selected" : ""}>Rented</option><option value="MAINTENANCE" ${data.status === "MAINTENANCE" ? "selected" : ""}>Maintenance</option></select></div></div><div class="car-table-wrap"><table class="data-table car-table"><thead><tr><th>Car</th><th>Details</th><th>Parking area</th><th>Daily rate</th><th>Availability</th><th></th></tr></thead><tbody>${cars.length ? cars.map(carRow).join("") : `<tr><td colspan="6" class="table-empty">No cars match this search.</td></tr>`}</tbody></table></div></section>`,
+    `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">The Velora fleet</span><h1>Find your<br /><em>right kind of ride.</em></h1><p>Every car is staged, inspected, and ready for its next chapter.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap fleet-page"><div class="fleet-toolbar"><div class="availability-legend"><span>Availability</span><span><i class="legend-dot dot-available"></i>Available</span><span><i class="legend-dot dot-rented"></i>Rented</span><span><i class="legend-dot dot-maintenance"></i>Maintenance</span></div><div class="fleet-filters"><label class="search-control">${icons.search}<input id="car-search" class="car-filter" value="${escapeHtml(data.search)}" placeholder="Search model or plate" /></label><select class="car-filter" id="car-type" aria-label="Filter by car type"><option value="ALL">All car types</option>${carTypeOptions(data.types || cars.map((car) => car.type), data.type)}</select><select class="car-filter" id="car-status" aria-label="Filter by availability"><option value="ALL" ${data.status === "ALL" ? "selected" : ""}>All statuses</option><option value="AVAILABLE" ${data.status === "AVAILABLE" ? "selected" : ""}>Available</option><option value="RENTED" ${data.status === "RENTED" ? "selected" : ""}>Rented</option><option value="MAINTENANCE" ${data.status === "MAINTENANCE" ? "selected" : ""}>Maintenance</option></select></div></div><div class="car-table-wrap"><table class="data-table car-table"><thead><tr><th>Car</th><th>Details</th><th>Parking area</th><th>Daily rate</th><th>Availability</th><th></th></tr></thead><tbody>${cars.length ? cars.map(carRow).join("") : `<tr><td colspan="6" class="table-empty">No cars match this search.</td></tr>`}</tbody></table></div></section>`,
     "/cardetails",
   );
 }
@@ -699,8 +767,9 @@ function handleForm(form) {
     const type = form.type.value;
     window.__carData = {
       status: "AVAILABLE",
-      search: type === "ALL" ? "" : type,
+      search: "",
       area,
+      type,
     };
     routeTo("/cardetails");
     return;
@@ -774,6 +843,10 @@ function bindGlobalEvents() {
     const routeLink = event.target.closest("[data-route]");
     if (routeLink) {
       event.preventDefault();
+      if (routeLink.dataset.saveRentalDraft === "true") {
+        const form = app.querySelector("#rental-form");
+        if (form) saveDraft(Object.fromEntries(new FormData(form).entries()));
+      }
       routeTo(routeLink.dataset.route);
       return;
     }
@@ -981,6 +1054,11 @@ function bindGlobalEvents() {
     }
     if (name === "choose-car") {
       window.__selectedCarId = action.dataset.carId;
+      const draft = readDraft();
+      if (draft) {
+        draft.carId = action.dataset.carId;
+        saveDraft(draft);
+      }
       modalRoot.hidden = true;
       const input = document.querySelector("#selected-car");
       if (input) input.value = action.dataset.carId;
@@ -1021,10 +1099,7 @@ function bindGlobalEvents() {
       action.textContent = input.type === "password" ? "Show" : "Hide";
     }
     if (name === "profile-menu") {
-      renderModal(
-        "Your account",
-        `<div class="profile-modal"><div class="profile-modal-avatar">${escapeHtml((api.getCurrentUser()?.name || "V").slice(0, 1).toUpperCase())}</div><h3>${escapeHtml(api.getCurrentUser()?.name || "Velora member")}</h3><p>${escapeHtml(api.getCurrentUser()?.email || "")}</p><a class="button button-full" href="/rentaldetails" data-route="/rentaldetails">View my reservation ${icons.arrow}</a><button class="button button-outline button-full" data-action="logout">Log out ${icons.logout}</button></div>`,
-      );
+      await openProfileMenu();
     }
     if (name === "logout") {
       try {
@@ -1103,6 +1178,24 @@ function bindGlobalEvents() {
         showToast(error.message, "error");
       } finally {
         if (submit.isConnected) submit.disabled = false;
+      }
+      return;
+    }
+    if (event.target.matches("[data-customer-feedback-reply]")) {
+      const form = event.target;
+      const submit = form.querySelector("[type='submit']");
+      if (submit) submit.disabled = true;
+      try {
+        await api.replyToMyFeedback(form.dataset.customerFeedbackReply, new FormData(form).get("message"));
+        await refreshCustomerFeedbackHistory();
+        showToast("Your message was sent to support.", "success");
+      } catch (error) {
+        if (error.code === "FEEDBACK_RESOLVED") {
+          await refreshCustomerFeedbackHistory().catch(() => {});
+        }
+        showToast(error.message, "error");
+      } finally {
+        if (submit?.isConnected) submit.disabled = false;
       }
       return;
     }
@@ -1235,17 +1328,7 @@ function bindGlobalEvents() {
   });
   document.addEventListener("change", async (event) => {
     if (event.target.matches(".car-filter")) {
-      const status = document.querySelector("#car-status")?.value || "ALL";
-      const search = document.querySelector("#car-search")?.value || "";
-      const area = window.__carData?.area || "ALL";
-      const cars = await api.getCars({ status, search });
-      window.__carData = {
-        cars: area === "ALL" ? cars : cars.filter((car) => car.area === area),
-        status,
-        search,
-        area,
-      };
-      renderCarsIntoApp();
+      refreshCarFilters();
     }
     if (event.target.matches("[name='paymentMethod']")) {
       document
@@ -1293,14 +1376,40 @@ function bindGlobalEvents() {
     }
   });
   document.addEventListener("input", (event) => {
-    if (event.target.id === "car-search")
-      event.target.dispatchEvent(new Event("change", { bubbles: true }));
+    if (event.target.id === "car-search") refreshCarFilters(true);
   });
   window.addEventListener("popstate", render);
 }
 
 function renderCarsIntoApp() {
   app.innerHTML = renderCars();
+}
+
+function refreshCarFilters(debounce = false) {
+  window.clearTimeout(carFilterTimer);
+  const requestId = ++carFilterRequest;
+  const update = async () => {
+    const tableBody = document.querySelector(".car-table tbody");
+    if (!tableBody) return;
+    const filters = {
+      status: document.querySelector("#car-status")?.value || "ALL",
+      search: document.querySelector("#car-search")?.value || "",
+      area: window.__carData?.area || "ALL",
+      type: document.querySelector("#car-type")?.value || window.__carData?.type || "ALL",
+    };
+    try {
+      const cars = await api.getCars(filters);
+      if (requestId !== carFilterRequest || !tableBody.isConnected) return;
+      window.__carData = { ...window.__carData, ...filters, cars };
+      tableBody.innerHTML = cars.length
+        ? cars.map(carRow).join("")
+        : '<tr><td colspan="6" class="table-empty">No cars match this search.</td></tr>';
+    } catch (error) {
+      if (requestId === carFilterRequest) showToast(error.message, "error");
+    }
+  };
+  if (debounce) carFilterTimer = window.setTimeout(update, 180);
+  else update();
 }
 
 function renderReservationRoadmapLocations(rental) {
@@ -1353,10 +1462,15 @@ async function render() {
       status: "ALL",
       search: "",
       area: "ALL",
+      type: "ALL",
       ...(window.__carData || {}),
     };
-    const cars = await api.getCars(filters);
-    window.__carData = { ...filters, cars };
+    const [cars, allCars] = await Promise.all([
+      api.getCars(filters),
+      api.getCars(),
+    ]);
+    const types = [...new Set(allCars.map((car) => car.type))];
+    window.__carData = { ...filters, cars, types };
     app.innerHTML = renderCars();
     return;
   }
@@ -1382,6 +1496,13 @@ async function render() {
     app.innerHTML = renderRentalForm();
     const rentalForm = app.querySelector("#rental-form");
     if (rentalForm) {
+      const backLink = document.createElement("a");
+      backLink.className = "button button-small payment-back-link";
+      backLink.href = "/cardetails";
+      backLink.dataset.route = "/cardetails";
+      backLink.dataset.saveRentalDraft = "true";
+      backLink.textContent = "← Back to car selection";
+      rentalForm.prepend(backLink);
       restoreRentalDraft(rentalForm);
       setupRentalFormValidation(rentalForm);
       const submitButton = rentalForm.querySelector(

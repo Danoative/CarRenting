@@ -57,17 +57,21 @@ export const api = {
   async login(credentials) { currentUser = await request("/auth/login", { method: "POST", body: credentials }); sessionLoaded = true; return currentUser; },
   async register(details) { currentUser = await request("/auth/register", { method: "POST", body: details }); sessionLoaded = true; return currentUser; },
   async logout() { try { await request("/auth/logout", { method: "POST" }); } finally { currentUser = null; sessionLoaded = true; } },
-  async getCars({ status = "ALL", search = "", sort } = {}) {
+  async getCars({ status = "ALL", area = "ALL", type = "ALL", search = "", sort } = {}) {
     const query = new URLSearchParams();
     if (status !== "ALL") query.set("status", status);
+    if (area !== "ALL") query.set("area", area);
+    if (type !== "ALL") query.set("type", type);
     if (search.trim()) query.set("search", search.trim());
     if (sort) query.set("sort", sort);
     return request(`/cars${query.size ? `?${query}` : ""}`);
   },
   async createRental(payload) { return request("/rentals", { method: "POST", body: payload }); },
   async getMyRental() { return request("/rentals/me"); },
+  async getMyRentalHistory() { return request("/rentals/history"); },
   async createFeedback(report) { return request("/feedback", { method: "POST", body: report }); },
   async getMyFeedback() { return request("/feedback/me"); },
+  async replyToMyFeedback(id, message) { return request(`/feedback/me/${encodeURIComponent(id)}/replies`, { method: "POST", body: { message } }); },
   async getStaffFeedback() { return request("/staff/feedback"); },
   async updateStaffFeedback(id, status) { return request(`/staff/feedback/${encodeURIComponent(id)}`, { method: "PATCH", body: { status } }); },
   async replyToFeedback(id, message) { return request(`/staff/feedback/${encodeURIComponent(id)}/replies`, { method: "POST", body: { message } }); },

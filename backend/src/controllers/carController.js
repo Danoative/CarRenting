@@ -33,6 +33,7 @@ async function getCarById(request, response, next) {
 async function listCars(request, response) {
   const status = request.query.status || "ALL";
   const area = request.query.area || "ALL";
+  const type = request.query.type || "ALL";
   const search = request.query.search || "";
   const sort = request.query.sort ?? "id_asc";
 
@@ -51,13 +52,15 @@ async function listCars(request, response) {
   if (
     typeof status !== "string" ||
     typeof area !== "string" ||
+    typeof type !== "string" ||
+    type.length > 50 ||
     typeof search !== "string" ||
     !["ALL", "AVAILABLE", "RENTED", "MAINTENANCE"].includes(status) ||
     !(area === "ALL" || /^A(?:[1-9]|1[0-9]|20)$/.test(area))
   ) {
     return response.status(400).json({
       error: "INVALID_FILTER",
-      message: "Status or parking area is invalid.",
+      message: "Status, parking area, or car type is invalid.",
     });
   }
 
@@ -65,6 +68,7 @@ async function listCars(request, response) {
     const rows = await findCars({
       status,
       area,
+      type: type.trim() || "ALL",
       search: search.trim(),
       sort,
     });
