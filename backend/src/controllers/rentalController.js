@@ -15,6 +15,8 @@ function toRentalResponse(row) {
     userId: row.user_id,
     userName: row.full_name,
     carId: row.car_id,
+    pickupArea: row.pickup_area,
+    returnArea: row.return_area,
     carModel: row.car_model,
     driverLicenseId: row.driver_license_id,
     driverClass: row.driver_class,

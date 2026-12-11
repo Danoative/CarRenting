@@ -304,7 +304,7 @@ function renderPayment() {
       "/rentalform",
     );
   return shell(
-    `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Almost there</span><h1>Confirm your<br /><em>rental details.</em></h1><p>This is a dummy payment flow for the class project. No real charge will be made.</p></div><div class="page-hero-mark">${icons.spark}</div></section><section class="section-wrap payment-layout"><form id="payment-form" class="payment-form"><div class="form-section"><div class="form-section-title"><span class="step-number">04</span><div><h2>Payment method</h2><p>Choose how you would like to settle the rental.</p></div></div><div class="payment-methods"><label class="payment-method is-selected"><input type="radio" name="paymentMethod" value="Credit Card" checked /><span class="payment-icon">▣</span><span><strong>Credit / debit card</strong><small>Visa, Mastercard, JCB</small></span><span class="radio-dot"></span></label><label class="payment-method"><input type="radio" name="paymentMethod" value="Mobile Banking" /><span class="payment-icon">⌁</span><span><strong>Mobile banking</strong><small>VietQR and supported banks</small></span><span class="radio-dot"></span></label></div><div class="payment-timing"><span>When would you like to pay?</span><label><input type="radio" name="paymentTiming" value="Pay in advance" checked /> Pay in advance</label><label><input type="radio" name="paymentTiming" value="Pay in person" /> Pay in person</label><label><input type="radio" name="paymentTiming" value="Pay after rent" /> Pay after rent</label></div></div><div class="booking-submit-row"><span>${icons.shield} Secure dummy checkout</span><button class="button" type="submit">Confirm reservation ${icons.arrow}</button></div></form><aside class="payment-summary"><span class="eyebrow">Reservation summary</span><h3>${escapeHtml(draft.carModel || "Your selected car")}</h3><div class="summary-line"><span>Driver</span><strong>${escapeHtml(draft.fullName)}</strong></div><div class="summary-line"><span>Pickup</span><strong>${formatDate(draft.start, true)}</strong></div><div class="summary-line"><span>Return</span><strong>${formatDate(draft.end, true)}</strong></div><div class="summary-total"><span>Estimated total</span><strong>${formatMoney(draft.estimatedTotal)}</strong></div><p class="summary-note">Final pricing is calculated by the backend from the confirmed rental duration.</p></aside></section>`,
+    `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Almost there</span><h1>Confirm your<br /><em>rental details.</em></h1><p>This is a dummy payment flow for the class project. No real charge will be made.</p></div><div class="page-hero-mark">${icons.spark}</div></section><section class="section-wrap payment-layout"><form id="payment-form" class="payment-form"><div class="form-section"><div class="form-section-title"><span class="step-number">04</span><div><h2>Payment method</h2><p>Choose how you would like to settle the rental.</p></div></div><div class="payment-methods"><label class="payment-method is-selected"><input type="radio" name="paymentMethod" value="Credit Card" checked /><span class="payment-icon">▣</span><span><strong>Credit / debit card</strong><small>Visa, Mastercard, JCB</small></span><span></span></label><label class="payment-method"><input type="radio" name="paymentMethod" value="Mobile Banking" /><span class="payment-icon">⌁</span><span><strong>Mobile banking</strong><small>VietQR and supported banks</small></span><span></span></label></div><div class="payment-timing"><span>When would you like to pay?</span><label><input type="radio" name="paymentTiming" value="Pay in advance" checked /> Pay in advance</label><label><input type="radio" name="paymentTiming" value="Pay in person" /> Pay in person</label><label><input type="radio" name="paymentTiming" value="Pay after rent" /> Pay after rent</label></div></div><div class="booking-submit-row"><span>${icons.shield} Secure dummy checkout</span><button class="button" type="submit">Confirm reservation ${icons.arrow}</button></div></form><aside class="payment-summary"><span class="eyebrow">Reservation summary</span><h3>${escapeHtml(draft.carModel || "Your selected car")}</h3><div class="summary-line"><span>Driver</span><strong>${escapeHtml(draft.fullName)}</strong></div><div class="summary-line"><span>Pickup</span><strong>${formatDate(draft.start, true)}</strong></div><div class="summary-line"><span>Return</span><strong>${formatDate(draft.end, true)}</strong></div><div class="summary-total"><span>Estimated total</span><strong>${formatMoney(draft.estimatedTotal)}</strong></div><p class="summary-note">Final pricing is calculated by the backend from the confirmed rental duration.</p></aside></section>`,
     "/payment",
   );
 }
@@ -400,6 +400,175 @@ function restoreRentalDraft(form) {
     const summary = form.querySelector("#selected-car-summary");
     if (summary) summary.innerHTML = selectedCarSummary(carId);
   }
+}
+
+const rentalValidationStates = new WeakMap();
+
+function rentalFieldError(form, field) {
+  const name = field.name;
+  const value = String(field.value ?? "").trim();
+  if (!value) return "This field is required.";
+
+  const textLimits = {
+    driverLicenseId: 40,
+    fullName: 120,
+    phone: 30,
+    email: 190,
+    nationality: 80,
+    address: 255,
+  };
+  if (textLimits[name] && value.length > textLimits[name]) {
+    return `Use no more than ${textLimits[name]} characters.`;
+  }
+
+  if (field.validity?.typeMismatch) return "Enter a valid email address.";
+  if (field.validity?.badInput) return "Enter a valid value.";
+
+  if (name === "email") {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      return "Enter a valid email address.";
+    }
+    if (value.toLowerCase() !== (api.getCurrentUser()?.email || "").trim().toLowerCase()) {
+      return "Use the email address of your signed-in account.";
+    }
+  }
+  if (name === "phone") {
+    const phone = value.replace(/[\s().-]/g, "");
+    if (!/^\+?\d{8,15}$/.test(phone)) {
+      return "Enter a phone number with 8 to 15 digits.";
+    }
+  }
+  if (name === "birthYear") {
+    if (!/^\d{4}$/.test(value)) return "Enter a four-digit birth year.";
+    const birthYear = Number(value);
+    if (birthYear < 1900 || birthYear > new Date().getFullYear() - 18) {
+      return "Drivers must be at least 18 years old.";
+    }
+  }
+  if (name === "driverClass" && !["B1", "B2"].includes(value)) {
+    return "Choose a valid driver class.";
+  }
+  if (name === "carId" && !(window.__bookingCars || []).some((car) => car.id === value)) {
+    return "Choose a car that is currently available.";
+  }
+  if (name === "start" || name === "end") {
+    const startValue = form.elements.namedItem("start")?.value || "";
+    const endValue = form.elements.namedItem("end")?.value || "";
+    const start = new Date(startValue);
+    const end = new Date(endValue);
+    if (name === "start" && !Number.isFinite(start.getTime())) {
+      return "Enter a valid pickup time.";
+    }
+    if (name === "end" && !Number.isFinite(end.getTime())) {
+      return "Enter a valid return time.";
+    }
+    if (!startValue || !endValue) return "";
+    if (start >= end) {
+      return name === "start"
+        ? "Pickup must be before the return time."
+        : "Return must be after the pickup time.";
+    }
+    if (end - start <= MIN_RENTAL_HOURS * 60 * 60 * 1000) {
+      return "The rental must last longer than two hours.";
+    }
+  }
+
+  if (field.validity && !field.validity.valid) {
+    return field.validationMessage || "Check this field and try again.";
+  }
+  return "";
+}
+
+function setRentalFieldError(form, field, error) {
+  const isCar = field.name === "carId";
+  const target = isCar
+    ? form.querySelector("#selected-car-summary") || form.querySelector(".car-select-grid")
+    : field;
+  if (!target) return;
+
+  const id = `rental-${field.name.replace(/[^a-z0-9_-]/gi, "-")}-error`;
+  let message = form.querySelector(`#${id}`);
+  if (!message) {
+    message = document.createElement("small");
+    message.id = id;
+    message.className = "field-validation-message";
+    message.setAttribute("aria-live", "polite");
+    target.insertAdjacentElement("afterend", message);
+  }
+  message.textContent = error;
+  message.hidden = !error;
+
+  if (!isCar) {
+    const describedBy = new Set(
+      (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean),
+    );
+    if (error) {
+      field.setAttribute("aria-invalid", "true");
+      describedBy.add(id);
+    } else {
+      field.removeAttribute("aria-invalid");
+      describedBy.delete(id);
+    }
+    if (describedBy.size) field.setAttribute("aria-describedby", [...describedBy].join(" "));
+    else field.removeAttribute("aria-describedby");
+  }
+}
+
+function validateRentalField(form, field, reveal = false) {
+  const state = rentalValidationStates.get(form);
+  if (!state || !field) return "";
+  if (reveal) state.touched.add(field);
+  if (!state.touched.has(field) && !state.submitted) return "";
+  const error = rentalFieldError(form, field);
+  setRentalFieldError(form, field, error);
+  return error;
+}
+
+function validateRentalForm(form) {
+  const state = rentalValidationStates.get(form);
+  if (!state) return true;
+  state.submitted = true;
+  const fields = [...form.elements].filter((field) => field.name && !field.disabled);
+  let firstInvalid = null;
+  fields.forEach((field) => {
+    state.touched.add(field);
+    if (validateRentalField(form, field)) firstInvalid ||= field;
+  });
+  if (firstInvalid) {
+    const focusTarget = firstInvalid.name === "carId"
+      ? form.querySelector(".car-option")
+      : firstInvalid;
+    focusTarget?.focus();
+    return false;
+  }
+  return true;
+}
+
+function setupRentalFormValidation(form) {
+  form.noValidate = true;
+  const state = { submitted: false, touched: new WeakSet() };
+  rentalValidationStates.set(form, state);
+
+  [...form.elements]
+    .filter((field) => field.name && !field.disabled && field.type !== "hidden")
+    .forEach((field) => {
+      const update = (event) => {
+        if (event.type === "blur" || String(field.value ?? "").trim()) {
+          state.touched.add(field);
+        }
+        validateRentalField(form, field);
+        if (field.name === "start" || field.name === "end") {
+          const otherName = field.name === "start" ? "end" : "start";
+          const otherField = form.elements.namedItem(otherName);
+          if (state.touched.has(otherField) || state.submitted) {
+            validateRentalField(form, otherField);
+          }
+        }
+      };
+      field.addEventListener("input", update);
+      field.addEventListener("change", update);
+      field.addEventListener("blur", update);
+    });
 }
 
 function renderCars() {
@@ -563,22 +732,10 @@ function handleForm(form) {
       .catch((error) => showToast(error.message, "error"));
   }
   if (form.id === "rental-form") {
+    if (!validateRentalForm(form)) return;
     const start = new Date(form.start.value);
     const end = new Date(form.end.value);
-    const birthYear = Number(form.birthYear.value);
-    const age = new Date().getFullYear() - birthYear;
     const duration = (end - start) / 3600000;
-    if (age < 18)
-      return showToast("The driver must be at least 18 years old.", "error");
-    if (
-      !form.start.value ||
-      !form.end.value ||
-      Number.isNaN(duration) ||
-      duration < MIN_RENTAL_HOURS
-    )
-      return showToast("Choose a rental window longer than 2 hours.", "error");
-    if (start >= end)
-      return showToast("Rental end must be after rental start.", "error");
     const car = (window.__bookingCars || []).find(
       (item) => item.id === form.carId.value,
     );
@@ -634,8 +791,13 @@ function bindGlobalEvents() {
       return;
     }
     if (name === "toggle-theme") {
-      setTheme(theme() === "dark" ? "light" : "dark");
-      render();
+      const nextTheme = theme() === "dark" ? "light" : "dark";
+      setTheme(nextTheme);
+      action.innerHTML = nextTheme === "dark" ? icons.sun : icons.moon;
+      action.setAttribute(
+        "aria-label",
+        `Switch to ${nextTheme === "dark" ? "light" : "dark"} theme`,
+      );
     }
     if (name === "toggle-menu")
       document.querySelector("#main-nav")?.classList.toggle("is-open");
@@ -753,7 +915,7 @@ function bindGlobalEvents() {
       if (user)
         renderModal(
           "Edit account",
-          `<form id="admin-user-form" data-user-id="${escapeHtml(user.id)}" class="stack-form"><label>Full name<input name="name" required maxlength="120" value="${escapeHtml(user.name)}" /></label><label>Email<input name="email" type="email" required maxlength="190" value="${escapeHtml(user.email)}" /></label><label>Phone<input name="phone" required maxlength="30" value="${escapeHtml(user.phone)}" /></label><label>Role<select name="role"><option value="USER" ${user.role === "USER" ? "selected" : ""}>User</option><option value="STAFF" ${user.role === "STAFF" ? "selected" : ""}>Staff</option><option value="TECHNICIAN" ${user.role === "TECHNICIAN" ? "selected" : ""}>Technician</option><option value="MANAGER" ${user.role === "MANAGER" ? "selected" : ""}>Manager</option>${user.role === "ADMIN" ? `<option value="ADMIN" selected>Admin (existing)</option>` : ""}</select></label><button class="button" type="submit">Save account</button></form>`,
+          `<form id="admin-user-form" data-user-id="${escapeHtml(user.id)}" class="stack-form"><label>Full name<input name="name" required maxlength="120" value="${escapeHtml(user.name)}" /></label><label>Email<input name="email" type="email" required maxlength="190" value="${escapeHtml(user.email)}" /></label><label>Phone<input name="phone" required maxlength="30" value="${escapeHtml(user.phone)}" /></label><label>Role<select name="role"><option value="USER" ${user.role === "USER" ? "selected" : ""}>User</option><option value="STAFF" ${user.role === "STAFF" ? "selected" : ""}>Staff</option><option value="TECHNICIAN" ${user.role === "TECHNICIAN" ? "selected" : ""}>Technician</option><option value="MANAGER" ${user.role === "MANAGER" ? "selected" : ""}>Manager</option>${user.role === "ADMIN" ? `<option value="ADMIN" selected>Admin (existing)</option>` : ""}</select></label><label>New password (optional)<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Leave blank to keep current password" /></label><p class="table-subtext">Setting a new password signs this account out on all devices.</p><button class="button" type="submit">Save account</button></form>`,
         );
     }
     if (name === "add-admin-user") {
@@ -837,7 +999,10 @@ function bindGlobalEvents() {
     if (name === "select-car") {
       window.__selectedCarId = action.dataset.carId;
       const input = document.querySelector("#selected-car");
-      if (input) input.value = action.dataset.carId;
+      if (input) {
+        input.value = action.dataset.carId;
+        validateRentalField(document.querySelector("#rental-form"), input, true);
+      }
       document
         .querySelectorAll(".car-option")
         .forEach((item) => {
@@ -942,12 +1107,22 @@ function bindGlobalEvents() {
       return;
     }
     if (event.target.id === "admin-user-form") {
+      const form = event.target;
+      const values = Object.fromEntries(new FormData(form));
+      const passwordChanged = Boolean(values.password);
+      if (!passwordChanged) delete values.password;
       try {
         await api.updateAdminUser(
-          event.target.dataset.userId,
-          Object.fromEntries(new FormData(event.target)),
+          form.dataset.userId,
+          values,
         );
         closeModal();
+        if (passwordChanged && api.getCurrentUser()?.id === form.dataset.userId) {
+          await api.logout().catch(() => {});
+          showToast("Password updated. Please sign in again.", "success");
+          routeTo("/login");
+          return;
+        }
         const data = await api.getAdminData();
         document.querySelector("#admin-panel").innerHTML = adminPanel(
           data,
@@ -1128,6 +1303,23 @@ function renderCarsIntoApp() {
   app.innerHTML = renderCars();
 }
 
+function renderReservationRoadmapLocations(rental) {
+  if (!rental) return;
+  const areas = [rental.pickupArea, rental.returnArea];
+  document
+    .querySelectorAll(".reservation-roadmap .roadmap-stop")
+    .forEach((stop, index) => {
+      const area = areas[index];
+      if (!area) return;
+      let location = stop.querySelector(":scope > span:last-child");
+      if (!location) {
+        location = document.createElement("span");
+        stop.append(location);
+      }
+      location.textContent = `Parking ${area}`;
+    });
+}
+
 async function render() {
   if (adminRefreshTimer) { window.clearInterval(adminRefreshTimer); adminRefreshTimer = null; }
   if (feedbackRefreshStop) { feedbackRefreshStop(); feedbackRefreshStop = null; }
@@ -1191,6 +1383,7 @@ async function render() {
     const rentalForm = app.querySelector("#rental-form");
     if (rentalForm) {
       restoreRentalDraft(rentalForm);
+      setupRentalFormValidation(rentalForm);
       const submitButton = rentalForm.querySelector(
         'button[type="submit"], button:not([type])',
       );
@@ -1213,6 +1406,7 @@ async function render() {
   }
   if (path === "/rentaldetails") {
     app.innerHTML = await renderRentalDetails();
+    renderReservationRoadmapLocations(getCachedRental());
     if (!["STAFF", "MANAGER", "ADMIN"].includes(api.getCurrentUser()?.role)) {
       app
         .querySelectorAll('[data-action="confirm-car-pickup"], [data-action="confirm-car-return"]')

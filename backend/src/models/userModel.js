@@ -92,4 +92,18 @@ async function setUserDisabled(id, disabled, actingAdminId) {
   finally { connection.release(); }
 }
 
-module.exports = { findUserByEmail, createUser, createUserForAdmin, findAllUsersForAdmin, updateUserForAdmin, setUserDisabled };
+async function setUserPasswordForAdmin(id, passwordHash) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute("SELECT id FROM users WHERE id = ? FOR UPDATE", [id]);
+    if (!rows.length) { await connection.rollback(); return "NOT_FOUND"; }
+    await connection.execute("UPDATE users SET password_hash = ? WHERE id = ?", [passwordHash, id]);
+    await connection.execute("UPDATE sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL", [id]);
+    await connection.commit();
+    return "OK";
+  } catch (error) { await connection.rollback(); throw error; }
+  finally { connection.release(); }
+}
+
+module.exports = { findUserByEmail, createUser, createUserForAdmin, findAllUsersForAdmin, updateUserForAdmin, setUserDisabled, setUserPasswordForAdmin };

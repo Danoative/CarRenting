@@ -1394,13 +1394,27 @@ select:focus {
   display: flex;
   gap: 10px;
   padding: 14px;
+  padding-right: 42px;
+  position: relative;
 }
 .payment-method:has(input:checked) {
   border-color: var(--accent-deep);
   background: rgba(232, 164, 111, 0.08);
 }
 .payment-method input {
-  display: none;
+  accent-color: var(--accent-deep);
+  appearance: auto;
+  background: none;
+  border: 0;
+  height: auto;
+  margin: 0;
+  min-height: auto;
+  padding: 0;
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: auto;
 }
 .payment-icon {
   align-items: center;

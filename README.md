@@ -27,9 +27,11 @@ The backend listens on `http://localhost:4000`. Configure the MySQL connection i
 
 New bookings use readable paired references such as `RES-00000001` and `TXN-00000001`. The database sequence starts from `1` when newly created or reset; rolled-back bookings may leave gaps. For existing databases, apply `backend/migrations/003_rental_id_sequence.sql`. To inspect the latest references, run `SELECT id AS reservation_id, transaction_id FROM rentals ORDER BY created_at DESC;` in the `velora` database.
 
+Each reservation records the selected car's parking area for both pickup and return, so its roadmap stays consistent if the fleet location is edited later. For existing databases, apply `backend/migrations/005_rental_pickup_return_areas.sql`; existing reservations are backfilled from their car's current parking area.
+
 ### Customer feedback reports
 
-Customers can share a review or categorized report from `/feedback`, then read staff replies in their account. Staff, Managers, and Admins can reply to customer feedback from their Staff or Manager page. Staff can also send private internal reports to Managers; Managers and Admins can reply, and only the report author can see those replies. For an existing database, apply `backend/migrations/001_customer_feedback.sql` and then `backend/migrations/002_feedback_conversations_and_staff_reports.sql` after selecting the `velora` database. New databases created from `backend/schema.sql` or `backend/reset-database.sql` include all feedback and internal-report tables.
+Customers can share a review or categorized report from `/feedback`, then read staff replies in their account. Staff, Managers, and Admins can reply to customer feedback from their Staff or Manager page. Staff can also send private internal reports to Managers; Managers and Admins can reply, and only the report author can see those replies. For an existing database, apply `backend/migrations/001_customer_feedback.sql` and then `backend/migrations/002_feedback_conversations_and_staff_reports.sql` after selecting the `velora` database. Apply `backend/migrations/004_maintenance_report_workflow.sql` to existing databases to support manager-approval statuses and technician reports without a rental. New databases created from `backend/schema.sql` or `backend/reset-database.sql` include all feedback, internal-report, and maintenance workflow tables.
 
 ### Use from devices on the same network
 

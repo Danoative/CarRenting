@@ -8,6 +8,8 @@ async function findActiveRentalByUserId(userId, db = pool) {
        r.transaction_id,
        r.user_id,
        r.car_id,
+       r.pickup_area,
+       r.return_area,
        c.model AS car_model,
        r.driver_license_id,
        r.driver_class,
@@ -58,7 +60,7 @@ async function createRentalRecord(data) {
 
     // Lock the car before checking its status or reading its daily rate.
     const [cars] = await connection.execute(
-      "SELECT status, daily_rate FROM cars WHERE id = ? FOR UPDATE",
+      "SELECT status, daily_rate, parking_area FROM cars WHERE id = ? FOR UPDATE",
       [data.carId],
     );
 
@@ -124,16 +126,19 @@ async function createRentalRecord(data) {
     // Insert the rental first because the transaction references its ID.
     await connection.execute(
       `INSERT INTO rentals (
-         id, transaction_id, user_id, car_id, driver_license_id, driver_class,
+         id, transaction_id, user_id, car_id, pickup_area, return_area,
+         driver_license_id, driver_class,
          full_name, phone, email, nationality, address, birth_year,
          rental_start, rental_end, payment_method, payment_timing,
          total_amount, status
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed')`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed')`,
       [
         rentalId,
         transactionId,
         data.userId,
         data.carId,
+        car.parking_area,
+        car.parking_area,
         data.driverLicenseId,
         data.driverClass,
         data.fullName,

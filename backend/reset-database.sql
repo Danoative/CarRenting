@@ -57,6 +57,8 @@ CREATE TABLE rentals (
   transaction_id CHAR(12) NOT NULL UNIQUE,
   user_id CHAR(12) NOT NULL,
   car_id CHAR(12) NOT NULL,
+  pickup_area ENUM('A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'A16', 'A17', 'A18', 'A19', 'A20') NOT NULL,
+  return_area ENUM('A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'A16', 'A17', 'A18', 'A19', 'A20') NOT NULL,
   driver_license_id VARCHAR(40) NOT NULL,
   driver_class ENUM('B1', 'B2') NOT NULL,
   full_name VARCHAR(120) NOT NULL,
@@ -95,12 +97,12 @@ CREATE TABLE transactions (
 
 CREATE TABLE maintenance_reports (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  rental_id CHAR(12) NOT NULL,
+  rental_id CHAR(12) NULL,
   car_id CHAR(12) NOT NULL,
   staff_id CHAR(12) NOT NULL,
   issue_type ENUM('Missing parts', 'Repair needed') NOT NULL,
   notes VARCHAR(2000) NOT NULL,
-  status ENUM('Needs inspection', 'In progress', 'Waiting for parts', 'Ready for fleet') NOT NULL DEFAULT 'Needs inspection',
+  status ENUM('Pending manager approval', 'Needs inspection', 'In progress', 'Waiting for parts', 'Ready for fleet', 'Rejected') NOT NULL DEFAULT 'Pending manager approval',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_maintenance_rental FOREIGN KEY (rental_id) REFERENCES rentals(id),
