@@ -47,6 +47,10 @@ CREATE TABLE cars (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+CREATE TABLE rental_id_sequence (
+  sequence_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY
+) AUTO_INCREMENT = 1;
+
 CREATE TABLE rentals (
   id CHAR(12) PRIMARY KEY,
   transaction_id CHAR(12) NOT NULL UNIQUE,
@@ -102,5 +106,53 @@ CREATE TABLE maintenance_reports (
   CONSTRAINT fk_maintenance_car FOREIGN KEY (car_id) REFERENCES cars(id),
   CONSTRAINT fk_maintenance_staff FOREIGN KEY (staff_id) REFERENCES users(id),
   INDEX idx_maintenance_status (status, created_at)
+);
+
+CREATE TABLE IF NOT EXISTS customer_feedback (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id CHAR(12) NOT NULL,
+  category ENUM('Booking support', 'Vehicle condition', 'Pickup or return', 'Payment', 'Staff service', 'Other') NOT NULL,
+  message VARCHAR(2000) NOT NULL,
+  status ENUM('Open', 'In progress', 'Resolved') NOT NULL DEFAULT 'Open',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_customer_feedback_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_customer_feedback_user (user_id, created_at),
+  INDEX idx_customer_feedback_status (status, created_at)
+);
+
+CREATE TABLE customer_feedback_replies (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  feedback_id BIGINT UNSIGNED NOT NULL,
+  author_id CHAR(12) NOT NULL,
+  message VARCHAR(2000) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_feedback_replies_feedback FOREIGN KEY (feedback_id) REFERENCES customer_feedback(id) ON DELETE CASCADE,
+  CONSTRAINT fk_feedback_replies_author FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_feedback_replies_conversation (feedback_id, created_at)
+);
+
+CREATE TABLE staff_reports (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  staff_id CHAR(12) NOT NULL,
+  category ENUM('Customer issue', 'Vehicle or equipment', 'Scheduling', 'Safety concern', 'Process or policy', 'Other') NOT NULL,
+  message VARCHAR(2000) NOT NULL,
+  status ENUM('Open', 'In progress', 'Resolved') NOT NULL DEFAULT 'Open',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_staff_reports_author FOREIGN KEY (staff_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_staff_reports_status (status, created_at),
+  INDEX idx_staff_reports_author (staff_id, created_at)
+);
+
+CREATE TABLE staff_report_replies (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  report_id BIGINT UNSIGNED NOT NULL,
+  author_id CHAR(12) NOT NULL,
+  message VARCHAR(2000) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_staff_report_replies_report FOREIGN KEY (report_id) REFERENCES staff_reports(id) ON DELETE CASCADE,
+  CONSTRAINT fk_staff_report_replies_author FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_staff_report_replies_conversation (report_id, created_at)
 );
 

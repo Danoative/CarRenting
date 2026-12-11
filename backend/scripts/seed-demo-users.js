@@ -1,6 +1,7 @@
 const pool = require("../src/db");
 const { hashPassword } = require("../src/auth/password");
 
+const demoPassword = process.env.DEMO_PASSWORD || "123456";
 const demoAccounts = [
   {
     id: "ADM-DEMO-001",
@@ -8,7 +9,31 @@ const demoAccounts = [
     email: "admin@velora.test",
     phone: "+84 901 000 001",
     role: "ADMIN",
-    password: process.env.DEMO_ADMIN_PASSWORD || "AdminDemo123!",
+    password: demoPassword,
+  },
+  {
+    id: "MGR-DEMO-001",
+    name: "Velora Manager",
+    email: "manager@velora.test",
+    phone: "+84 901 000 002",
+    role: "MANAGER",
+    password: demoPassword,
+  },
+  {
+    id: "STF-DEMO-001",
+    name: "Velora Staff",
+    email: "staff@velora.test",
+    phone: "+84 901 000 003",
+    role: "STAFF",
+    password: demoPassword,
+  },
+  {
+    id: "TEC-DEMO-001",
+    name: "Velora Technician",
+    email: "technician@velora.test",
+    phone: "+84 901 000 004",
+    role: "TECHNICIAN",
+    password: demoPassword,
   },
   {
     id: "USR-DEMO-001",
@@ -16,7 +41,7 @@ const demoAccounts = [
     email: "demo@velora.test",
     phone: "+84 901 234 567",
     role: "USER",
-    password: process.env.DEMO_USER_PASSWORD || "UserDemo123!",
+    password: demoPassword,
   },
 ];
 
@@ -41,7 +66,7 @@ async function seed() {
     console.log(`Created ${account.role} account ${account.email}.`);
   }
 
-  console.log("Demo account seed complete. Passwords are read from DEMO_*_PASSWORD or the documented local defaults.");
+  console.log("Demo account seed complete. Passwords use DEMO_PASSWORD or the local demo default.");
 }
 
 seed()

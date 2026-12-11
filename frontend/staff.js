@@ -1,4 +1,8 @@
 import { api } from "/api.js";
+import { bindFeedbackQueue, renderFeedbackQueue } from "/feedbackQueue.js";
+import { bindStaffReportQueue, renderStaffReportQueue } from "/staffReportQueue.js";
+import { setSidebarIcon, setSidebarNotification } from "/sidebar.js";
+import { startLiveRefresh } from "/liveRefresh.js";
 
 const allowed = ["STAFF", "ADMIN", "MANAGER"];
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -9,6 +13,11 @@ const themeIcon = (dark) => dark
   ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
   : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8.4 8.4 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"/></svg>';
 let rentals = [];
+let feedbackReports = [];
+let staffReports = [];
+let queuesLoaded = false;
+let knownFeedbackIds = new Set();
+let knownManagerReplyIds = new Set();
 let selected = null;
 let view = "All";
 
@@ -48,6 +57,18 @@ async function renderNavigation(user) {
   }
   document.querySelector(".workflow-nav").innerHTML = links.map(([href, label]) => `<a class="${href === "/staff.html" ? "is-active" : ""}" href="${esc(href)}">${esc(label)}</a>`).join("");
   document.querySelector(".mobile-menu").addEventListener("click", () => document.querySelector(".workflow-nav").classList.toggle("is-open"));
+}
+
+function selectStaffTab(tabName) {
+  document.querySelectorAll("[data-staff-tab]").forEach((tab) => {
+    const selected = tab.dataset.staffTab === tabName;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    tab.classList.toggle("active", selected);
+  });
+  document.querySelectorAll("[data-staff-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.staffPanel !== tabName;
+  });
 }
 
 function renderList() {
@@ -109,8 +130,41 @@ async function act(action, formData) {
 
 async function load() {
   rentals = await api.getStaffRentals();
+  try {
+    feedbackReports = await api.getStaffFeedback();
+  } catch (error) {
+    feedbackReports = [];
+    message(`Customer reports could not load: ${error.message}`, true);
+  }
+  try {
+    staffReports = await api.getStaffReports();
+  } catch (error) {
+    staffReports = [];
+    message(`Internal reports could not load: ${error.message}`, true);
+  }
+  const feedbackIds = new Set(feedbackReports.map((report) => String(report.id)));
+  const managerReplies = staffReports.flatMap((report) => report.replies ?? []).filter((reply) => ["MANAGER", "ADMIN"].includes(reply.author_role));
+  const managerReplyIds = new Set(managerReplies.map((reply) => String(reply.id)));
+  const newFeedbackCount = queuesLoaded ? [...feedbackIds].filter((id) => !knownFeedbackIds.has(id)).length : 0;
+  const newManagerReplyCount = queuesLoaded ? [...managerReplyIds].filter((id) => !knownManagerReplyIds.has(id)).length : 0;
+  knownFeedbackIds = feedbackIds;
+  knownManagerReplyIds = managerReplyIds;
+  queuesLoaded = true;
+
   selected = rentals.find((r) => r.id === selected?.id) || rentals[0] || null;
   renderList(); renderDetails();
+  document.querySelector(".feedback-count").textContent = `${feedbackReports.filter((report) => report.status !== "Resolved").length} open · ${feedbackReports.length} total`;
+  document.querySelector(".customer-feedback-list").innerHTML = renderFeedbackQueue(feedbackReports);
+  document.querySelector(".staff-report-count").textContent = `${staffReports.filter((report) => report.status !== "Resolved").length} open · ${staffReports.length} total`;
+  document.querySelector(".staff-report-list").innerHTML = renderStaffReportQueue(staffReports);
+  setSidebarNotification(document.querySelector('[data-staff-tab="feedback"]'), feedbackReports.filter((report) => report.status !== "Resolved").length, "open customer feedback items");
+  setSidebarNotification(document.querySelector('[data-staff-tab="reports"]'), staffReports.filter((report) => report.status !== "Resolved").length, "open staff reports");
+  if (newFeedbackCount || newManagerReplyCount) {
+    const notices = [];
+    if (newFeedbackCount) notices.push(`${newFeedbackCount} new customer feedback ${newFeedbackCount === 1 ? "item" : "items"}`);
+    if (newManagerReplyCount) notices.push(`${newManagerReplyCount} new Manager ${newManagerReplyCount === 1 ? "reply" : "replies"}`);
+    message(`${notices.join(" and ")} received.`);
+  }
 }
 
 try {
@@ -119,14 +173,57 @@ try {
   else if (!allowed.includes(user.role)) location.replace("/homepage");
   else {
     await renderNavigation(user);
+    document.querySelectorAll("[data-staff-tab]").forEach((tab) => setSidebarIcon(tab, tab.dataset.staffTab === "reservations" ? "reservations" : tab.dataset.staffTab === "feedback" ? "feedback" : "report"));
+    const staffTabs = [...document.querySelectorAll("[data-staff-tab]")];
+    staffTabs.forEach((tab, index) => {
+      tab.addEventListener("click", (event) => {
+        event.preventDefault();
+        selectStaffTab(tab.dataset.staffTab);
+      });
+      tab.addEventListener("keydown", (event) => {
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? staffTabs.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + staffTabs.length) % staffTabs.length;
+        staffTabs[nextIndex].focus();
+        selectStaffTab(staffTabs[nextIndex].dataset.staffTab);
+      });
+    });
     document.querySelector(".staff-user").innerHTML = `<span class="staff-avatar">${esc(user.name?.split(/\s+/).map((p) => p[0]).slice(-2).join(""))}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
+    document.querySelector(".staff-sidebar-bottom").innerHTML = `<span class="staff-avatar">${esc(user.name?.split(/\s+/).map((p) => p[0]).slice(-2).join(""))}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
     document.querySelector(".staff-search input").addEventListener("input", renderList);
+    bindFeedbackQueue(async (id, status) => {
+      try {
+        await api.updateStaffFeedback(id, status);
+        await load();
+        message("Customer report status updated.");
+      } catch (error) { message(error.message, true); }
+    }, async (id, reply) => {
+      try {
+        await api.replyToFeedback(id, reply);
+        await load();
+        message("Reply sent to the customer.");
+      } catch (error) { message(error.message, true); }
+    });
+    document.querySelector("#staff-internal-report-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const submit = form.querySelector("[type='submit']");
+      submit.disabled = true;
+      try {
+        await api.createStaffReport(Object.fromEntries(new FormData(form)));
+        form.reset();
+        await load();
+        message("Internal report sent to the Manager.");
+      } catch (error) { message(error.message, true); }
+      finally { if (submit.isConnected) submit.disabled = false; }
+    });
     document.querySelectorAll(".staff-filters button").forEach((button) => {
       const tab = button.textContent.trim().replace(/\s+\d+$/, "");
       button.dataset.view = tab;
       button.addEventListener("click", () => { view = tab; renderList(); });
     });
     await load();
+    startLiveRefresh(load);
   }
 } catch (error) { message(error.message, true); }
 

@@ -15,6 +15,7 @@ const adminRoutes = require("./routes/adminRoutes");
 const rentalRoutes = require("./routes/rentalRoutes");
 const staffRoutes = require("./routes/staffRoutes");
 const technicianRoutes = require("./routes/technicianRoutes");
+const feedbackRoutes = require("./routes/feedbackRoutes");
 
 const { requireTrustedOrigin } = require("./middleware/requireTrustedOrigin");
 
@@ -142,6 +143,7 @@ authApp.use(express.json({ limit: "16kb" }));
 authApp.use("/api/cars", carRoutes);
 
 authApp.use("/api", authRoutes);
+authApp.use("/api", feedbackRoutes);
 authApp.use("/api/rentals", rentalRoutes);
 authApp.use("/api/staff", staffRoutes);
 authApp.use("/api/technician/maintenance", technicianRoutes);
@@ -231,6 +233,13 @@ const server = http.createServer(async (request, response) => {
     response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
     response.setHeader("Access-Control-Allow-Credentials", "true");
 
+    authApp(request, response);
+    return;
+  }
+
+  if (["GET", "POST", "PATCH"].includes(request.method) && request.url.split("?")[0].startsWith("/api/feedback")) {
+    response.setHeader("Access-Control-Allow-Origin", CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : CLIENT_ORIGIN);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
     authApp(request, response);
     return;
   }

@@ -1,4 +1,5 @@
 import { api } from "/api.js";
+import { startLiveRefresh } from "/liveRefresh.js";
 
 const allowed = ["TECHNICIAN", "ADMIN", "MANAGER"];
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -124,7 +125,8 @@ try {
   else if (!allowed.includes(user.role)) location.replace("/homepage");
   else {
     await renderNavigation(user);
-    document.querySelector(".tech-sidebar-bottom").innerHTML = `<span class="tech-avatar">${esc(user.name?.split(/\s+/).map((p) => p[0]).slice(-2).join(""))}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
+    const initials = user.name?.trim().split(/\s+/).map((part) => part[0]).slice(-2).join("").toUpperCase() || "V";
+    document.querySelector(".tech-sidebar-bottom").innerHTML = `<span class="tech-avatar" aria-hidden="true">${esc(initials)}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
     const selector = document.querySelector(".tech-inbox-head select");
     selector.addEventListener("change", () => { filter = selector.value; selected = filtered()[0] || null; renderList(); renderDetails(); });
     document.querySelectorAll(".tech-sidebar nav a").forEach((link, index) => {
@@ -139,5 +141,6 @@ try {
       });
     });
     await load();
+    startLiveRefresh(load);
   }
 } catch (error) { notice(error.message, true); }

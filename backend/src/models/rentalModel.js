@@ -1,5 +1,3 @@
-// Generate random IDs that fit the existing CHAR(12) columns.
-const { randomBytes } = require("node:crypto");
 const pool = require("../db");
 
 async function findActiveRentalByUserId(userId, db = pool) {
@@ -116,8 +114,12 @@ async function createRentalRecord(data) {
 
     // Use the database rate and the duration calculated by the validator.
     const total = Number(car.daily_rate) * data.billableDays;
-    const rentalId = `R${randomBytes(8).toString("base64url")}`;
-    const transactionId = `T${randomBytes(8).toString("base64url")}`;
+    const [sequence] = await connection.execute(
+      "INSERT INTO rental_id_sequence () VALUES ()",
+    );
+    const referenceNumber = String(sequence.insertId).padStart(8, "0");
+    const rentalId = `RES-${referenceNumber}`;
+    const transactionId = `TXN-${referenceNumber}`;
 
     // Insert the rental first because the transaction references its ID.
     await connection.execute(

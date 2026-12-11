@@ -73,13 +73,15 @@ async function updateMaintenanceReport(request, response, next) {
   const { status } = request.body ?? {};
   const manager = request.session.role === "MANAGER";
   const admin = request.session.role === "ADMIN";
-  const allowed = manager ? ["Needs inspection", "Rejected"] : admin ? ["Needs inspection", "Rejected", "In progress", "Waiting for parts", "Ready for fleet"] : ["In progress", "Waiting for parts", "Ready for fleet"];
+  const approvalStatuses = ["Needs inspection", "Rejected"];
+  const workStatuses = ["In progress", "Waiting for parts", "Ready for fleet"];
+  const allowed = manager || admin ? [...approvalStatuses, ...workStatuses] : workStatuses;
   if (!allowed.includes(status)) return response.status(422).json({ error:"INVALID_STATUS", message:"Choose an allowed approval or work status." });
   try {
     const [rows] = await pool.execute("SELECT car_id, status FROM maintenance_reports WHERE id=?", [request.params.id]);
     if (!rows.length) return response.status(404).json({ error:"REPORT_NOT_FOUND", message:"Maintenance report not found." });
-    if ((manager || (admin && ["Needs inspection", "Rejected"].includes(status))) && rows[0].status !== "Pending manager approval") return response.status(409).json({ error:"REPORT_ALREADY_REVIEWED", message:"Only reports awaiting approval can be approved or rejected." });
-    if (!manager && !["MANAGER", "ADMIN"].includes(request.session.role) && !["Needs inspection", "In progress", "Waiting for parts"].includes(rows[0].status)) return response.status(409).json({ error:"REPORT_NOT_APPROVED", message:"This report has not been approved for technician work." });
+    if ((manager || admin) && approvalStatuses.includes(status) && rows[0].status !== "Pending manager approval") return response.status(409).json({ error:"REPORT_ALREADY_REVIEWED", message:"Only reports awaiting approval can be approved or rejected." });
+    if (workStatuses.includes(status) && !["Needs inspection", "In progress", "Waiting for parts"].includes(rows[0].status)) return response.status(409).json({ error:"REPORT_NOT_APPROVED", message:"This report has not been approved for technician work." });
     await pool.execute("UPDATE maintenance_reports SET status=? WHERE id=?", [status, request.params.id]);
     if ((manager || admin) && status === "Needs inspection") await pool.execute("UPDATE cars SET status='MAINTENANCE' WHERE id=?", [rows[0].car_id]);
     if ((manager || admin) && status === "Rejected") {

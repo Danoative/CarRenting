@@ -1,4 +1,5 @@
 import { api } from "/api.js";
+import { startLiveRefresh } from "/liveRefresh.js";
 
 const app = document.querySelector("#app");
 const modalRoot = document.querySelector("#modal-root");
@@ -6,6 +7,7 @@ const toastRoot = document.querySelector("#toast-root");
 const THEME_KEY = "velora-theme";
 const MIN_RENTAL_HOURS = 2;
 let adminRefreshTimer = null;
+let feedbackRefreshStop = null;
 
 function renderAdminStats(summary) {
   return `<div class="stat-card"><span class="eyebrow">Active customers</span><strong>${summary.onlineUsers}<small> / ${summary.totalUsers}</small></strong><span class="stat-caption">online right now</span></div><div class="stat-card"><span class="eyebrow">Fleet in service</span><strong>${summary.totalCars - summary.maintenanceCars}<small> / ${summary.totalCars}</small></strong><span class="stat-caption">${summary.rentedCars} currently rented</span></div><div class="stat-card"><span class="eyebrow">Cars in maintenance</span><strong>${summary.maintenanceCars}</strong><span class="stat-caption">keep an eye on these</span></div><div class="stat-card stat-card-accent"><span class="eyebrow">Administrators</span><strong>${summary.totalAdmins}</strong><span class="stat-caption">with dashboard access</span></div>`;
@@ -122,12 +124,12 @@ function showToast(message, type = "info") {
   window.setTimeout(() => toast.remove(), 3600);
 }
 
-function routeTo(path) {
+function routeTo(path, { scrollToTop = true } = {}) {
   modalRoot.hidden = true;
   modalRoot.innerHTML = "";
   window.history.pushState({}, "", path);
   render();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (scrollToTop) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function shell(content, activePath = "/homepage") {
@@ -144,6 +146,7 @@ function shell(content, activePath = "/homepage") {
         <button class="mobile-menu" data-action="toggle-menu" aria-label="Open navigation">${icons.menu}</button>
         <nav class="main-nav" id="main-nav">
           ${navItems.map(([path, label]) => `<a class="${activePath === path ? "is-active" : ""}" href="${path}" data-route="${path}">${label}</a>`).join("")}
+          ${user?.role === "USER" ? `<a class="${activePath === "/feedback" ? "is-active" : ""}" href="/feedback" data-route="/feedback">Feedback &amp; reviews</a>` : ""}
           ${["STAFF", "MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/staff.html">Staff desk</a>' : ""}
           ${["TECHNICIAN", "MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/technician.html">Technician inbox</a>' : ""}
           ${["MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/manager.html">Manager inbox</a>' : ""}
@@ -184,6 +187,58 @@ function renderHome() {
   );
 }
 
+async function renderCustomerFeedback() {
+  const user = api.getCurrentUser();
+  if (!user) {
+    return shell(
+      `<section class="empty-state section-wrap"><span class="eyebrow">Customer support</span><h1>Sign in to send a report.</h1><p>Your feedback is tied securely to your account.</p><a class="button" href="/login" data-route="/login">Log in ${icons.arrow}</a></section>`,
+      "/feedback",
+    );
+  }
+  if (user.role !== "USER") {
+    return shell(
+      `<section class="empty-state section-wrap"><span class="eyebrow">Customer support</span><h1>This page is for customer accounts.</h1><a class="button" href="/homepage" data-route="/homepage">Back to overview ${icons.arrow}</a></section>`,
+      "/feedback",
+    );
+  }
+
+  let reports;
+  try {
+    reports = await api.getMyFeedback();
+  } catch (error) {
+    return shell(
+      `<section class="empty-state section-wrap"><span class="eyebrow">Customer support</span><h1>Reports are unavailable.</h1><p>${escapeHtml(error.message)}</p></section>`,
+      "/feedback",
+    );
+  }
+
+  const reportHistory = renderCustomerFeedbackHistory(reports);
+
+  return shell(
+    `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">We’re listening</span><h1>Share a review<br /><em>or report an issue.</em></h1><p>Tell our team about your experience or a problem. Staff will respond here, and your report history stays in your account.</p></div><div class="page-hero-mark">${icons.user}</div></section><section class="section-wrap feedback-page-grid"><article class="feedback-form-panel"><span class="eyebrow">Customer feedback</span><h2>How was your experience?</h2><form id="customer-feedback-form" class="stack-form"><label>Topic<select name="category" required><option value="" disabled selected>Select a topic</option><option>Booking support</option><option>Vehicle condition</option><option>Pickup or return</option><option>Payment</option><option>Staff service</option><option>Other</option></select></label><label>Your review or message<textarea name="message" rows="6" maxlength="2000" placeholder="Share your feedback or describe an issue..." required></textarea><small>Up to 2,000 characters. Please don’t include payment card details.</small></label><button class="button button-dark" type="submit">Send feedback ${icons.arrow}</button></form></article><section class="feedback-history"><div class="section-heading"><span class="eyebrow">Your updates</span><h2>Submitted feedback</h2></div><div class="feedback-history-list">${reportHistory}</div></section></section>`,
+    "/feedback",
+  );
+}
+
+function renderCustomerFeedbackHistory(reports) {
+  return reports.map((report) => {
+    const replies = (report.replies ?? []).map((reply) => `<article class="feedback-reply"><strong>${escapeHtml(reply.author_role === "STAFF" ? "Staff" : "Velora team")} · ${escapeHtml(reply.author_name)}</strong><p>${escapeHtml(reply.message)}</p><small>${escapeHtml(formatDate(reply.created_at, true))}</small></article>`).join("");
+    return `<article class="feedback-history-card"><div><span class="feedback-category">${escapeHtml(report.category)}</span><span class="feedback-status feedback-status-${escapeHtml(report.status.toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(report.status)}</span></div><p>${escapeHtml(report.message)}</p><small>Sent ${escapeHtml(formatDate(report.created_at, true))}</small>${replies ? `<div class="feedback-replies"><strong>Team response</strong>${replies}</div>` : "<p class='feedback-pending-reply'>Our team will reply here.</p>"}</article>`;
+  }).join("") || "<p class='feedback-empty'>Your submitted reports will appear here.</p>";
+}
+
+async function refreshCustomerFeedbackHistory() {
+  const history = document.querySelector(".feedback-history-list");
+  if (!history) return;
+  const reports = await api.getMyFeedback();
+  if (history.isConnected) history.innerHTML = renderCustomerFeedbackHistory(reports);
+}
+
+function startCustomerFeedbackRefresh() {
+  if (feedbackRefreshStop) feedbackRefreshStop();
+  feedbackRefreshStop = startLiveRefresh(refreshCustomerFeedbackHistory, { pauseWhileEditing: false });
+}
+
 function fleetCard(name, details, price, accent, carId) {
   return `<article class="fleet-card"><div class="fleet-card-top"><span class="status-pill status-available">Available</span><button class="icon-button mini" data-action="open-car" data-car-id="${carId}" aria-label="View ${escapeHtml(name)}">${icons.arrow}</button></div><div class="car-illustration car-${accent}"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div><div class="fleet-info"><div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(details)}</p></div><strong>${price}<small>/ day</small></strong></div></article>`;
 }
@@ -207,34 +262,37 @@ function renderRentalForm() {
       "Reserve your next car",
       "Log in to save driver details and continue to payment.",
     );
-  const selectedId = window.__selectedCarId || "CAR-001";
+  const availableCars = window.__bookingCars || [];
+  const selectedId = availableCars.some((car) => car.id === window.__selectedCarId)
+    ? window.__selectedCarId
+    : availableCars[0]?.id || "";
+  window.__selectedCarId = selectedId;
   return shell(
     `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Plan your drive</span><h1>Reserve a car<br /><em>that fits the day.</em></h1><p>Tell us who is driving, choose a car, and set a window of at least two hours.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap booking-layout"><form id="rental-form" class="booking-form"><div class="form-section"><div class="form-section-title"><span class="step-number">01</span><div><h2>Driver details</h2><p>All fields marked with * are required.</p></div></div><div class="form-grid"><label>Driver license ID *<input name="driverLicenseId" required placeholder="e.g. B2-884193" /></label><label>Driver class *<select name="driverClass" required><option value="">Select class</option><option>B1</option><option>B2</option></select></label><label>Full name *<input name="fullName" value="${escapeHtml(user.name)}" required /></label><label>Phone number *<input name="phone" value="${escapeHtml(user.phone || "")}" required placeholder="+84 ..." /></label><label>Email address *<input type="email" name="email" value="${escapeHtml(user.email)}" required /></label><label>Nationality *<input name="nationality" value="Vietnamese" required /></label><label class="span-2">Address *<input name="address" required placeholder="Street, district, city" /></label><label>Birth year *<input type="number" name="birthYear" min="1900" max="${new Date().getFullYear() - 18}" placeholder="1998" required /><small class="field-hint">Drivers must be at least 18.</small></label></div></div><div class="form-section"><div class="form-section-title"><span class="step-number">02</span><div><h2>Choose a car</h2><p>Only available cars can be reserved.</p></div><button type="button" class="button button-small button-outline section-action" data-action="open-car-table">View availability ${icons.arrow}</button></div><div class="car-select-grid">${bookingCarOptions(selectedId)}</div><input type="hidden" name="carId" id="selected-car" value="${selectedId}" required /><div class="selected-car-summary" id="selected-car-summary">${selectedCarSummary(selectedId)}</div></div><div class="form-section"><div class="form-section-title"><span class="step-number">03</span><div><h2>Rental window</h2><p>We need at least two hours between pickup and return.</p></div></div><div class="form-grid date-grid"><label>Rental start *<input type="datetime-local" name="start" min="${todayDateInput()}T08:00" required /></label><label>Rental end *<input type="datetime-local" name="end" required /></label></div><div class="validation-note">${icons.check}<span>Times are entered in ${escapeHtml(localTimeZone())} and sent with timezone information. Time conflicts are checked before payment. Same-day pickup is available from 08:00 to 22:00.</span></div></div><div class="booking-submit-row"><span>You'll confirm payment on the next step.</span><button class="button" type="submit">Continue to payment ${icons.arrow}</button></div></form><aside class="booking-aside"><div class="aside-card"><span class="eyebrow">Your checklist</span><ul class="check-list"><li>${icons.check}<span>Valid B1 or B2 driving license</span></li><li>${icons.check}<span>Driver is 18 years or older</span></li><li>${icons.check}<span>Rental window is longer than 2 hours</span></li><li>${icons.check}<span>One active reservation per account</span></li></ul></div><div class="aside-card aside-card-soft"><span class="eyebrow">Need a hand?</span><p>Our team is available every day from 08:00 to 22:00.</p><a class="card-link" href="mailto:hello@velora.test">hello@velora.test ${icons.arrow}</a></div></aside></section>`,
     "/rentalform",
   );
 }
 
-function bookingCarOptions(selectedId = "CAR-001") {
-  const cars = [
-    ["CAR-001", "Toyota Corolla Cross", "980k / day", "sage"],
-    ["CAR-003", "Honda City RS", "720k / day", "coral"],
-    ["CAR-005", "VinFast VF 8", "1.45m / day", "violet"],
-  ];
+function bookingCarOptions(selectedId = "") {
+  const accents = ["sage", "coral", "violet", "gold"];
+  const cars = window.__bookingCars || [];
+  if (!cars.length) {
+    return `<p class="car-picker-empty">There are no cars available right now. Please check back soon.</p>`;
+  }
   return cars
-    .map(
-      ([id, name, price, accent]) =>
-        `<button type="button" class="car-option ${id === selectedId ? "is-selected" : ""}" data-action="select-car" data-car-id="${id}"><span class="car-option-visual car-${accent}"><span class="mini-car"></span></span><span><strong>${name}</strong><small>${price}</small></span><span class="radio-dot"></span></button>`,
-    )
+    .map((car, index) => {
+      const selected = car.id === selectedId;
+      return `<button type="button" class="car-option ${selected ? "is-selected" : ""}" data-action="select-car" data-car-id="${escapeHtml(car.id)}" aria-pressed="${selected}"><span class="car-option-visual car-${accents[index % accents.length]}" aria-hidden="true"><span class="mini-car"></span></span><span class="car-option-info"><strong>${escapeHtml(car.model)}</strong><small>${escapeHtml(car.type)} · ${escapeHtml(car.seats)} seats</small><small>${escapeHtml(car.fuel)} · ${escapeHtml(car.transmission)}</small></span><span class="car-option-rate"><strong>${formatMoney(car.rate)}</strong><small>per day</small></span><span class="car-option-choice"><span class="radio-dot" aria-hidden="true"></span><small>${selected ? "Selected" : "Choose"}</small></span></button>`;
+    })
     .join("");
 }
 
 function selectedCarSummary(carId) {
-  const details = {
-    "CAR-001": ["Toyota Corolla Cross", "SUV · Hybrid", "980,000"],
-    "CAR-003": ["Honda City RS", "Sedan · Automatic", "720,000"],
-    "CAR-005": ["VinFast VF 8", "Electric SUV", "1,450,000"],
-  }[carId] || ["Selected car", "", "0"];
-  return `<span>${icons.car}</span><span><strong>${details[0]}</strong><small>${details[1]}</small></span><b>${details[2]} <small>/ day</small></b>`;
+  const car = (window.__bookingCars || []).find((item) => item.id === carId);
+  if (!car) {
+    return `<span>${icons.car}</span><span><strong>No car selected</strong><small>Choose an available car to continue.</small></span>`;
+  }
+  return `<span>${icons.car}</span><span><strong>${escapeHtml(car.model)}</strong><small>${escapeHtml(car.type)} · ${escapeHtml(car.seats)} seats · ${escapeHtml(car.transmission)}</small></span><b>${formatMoney(car.rate)} <small>/ day</small></b>`;
 }
 
 function renderPayment() {
@@ -301,6 +359,46 @@ function readDraft() {
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
+  }
+}
+
+function restoreRentalDraft(form) {
+  const draft = readDraft();
+  if (!draft) return;
+
+  for (const [name, value] of Object.entries(draft)) {
+    const field = form.elements.namedItem(name);
+    if (!field || typeof field.value === "undefined") continue;
+    if (name === "start" || name === "end") {
+      const date = new Date(value);
+      if (!Number.isNaN(date.getTime())) {
+        field.value = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16);
+      }
+    } else {
+      field.value = value;
+    }
+  }
+
+  const carInput = form.elements.namedItem("carId");
+  const requestedCarId = carInput?.value;
+  const availableCars = window.__bookingCars || [];
+  const carId = availableCars.some((car) => car.id === requestedCarId)
+    ? requestedCarId
+    : availableCars[0]?.id || "";
+  if (carInput) carInput.value = carId;
+  window.__selectedCarId = carId;
+  form.querySelectorAll(".car-option").forEach((option) => {
+    const selected = option.dataset.carId === carId;
+    option.classList.toggle("is-selected", selected);
+    option.setAttribute("aria-pressed", String(selected));
+    const choiceLabel = option.querySelector(".car-option-choice small");
+    if (choiceLabel) choiceLabel.textContent = selected ? "Selected" : "Choose";
+  });
+  if (carId) {
+    const summary = form.querySelector("#selected-car-summary");
+    if (summary) summary.innerHTML = selectedCarSummary(carId);
   }
 }
 
@@ -481,21 +579,17 @@ function handleForm(form) {
       return showToast("Choose a rental window longer than 2 hours.", "error");
     if (start >= end)
       return showToast("Rental end must be after rental start.", "error");
-    const carRates = {
-      "CAR-001": 980000,
-      "CAR-003": 720000,
-      "CAR-005": 1450000,
-    };
-    const carNames = {
-      "CAR-001": "Toyota Corolla Cross",
-      "CAR-003": "Honda City RS",
-      "CAR-005": "VinFast VF 8",
-    };
+    const car = (window.__bookingCars || []).find(
+      (item) => item.id === form.carId.value,
+    );
+    if (!car) {
+      return showToast("Choose a car that is currently available.", "error");
+    }
     const draft = Object.fromEntries(new FormData(form).entries());
     draft.start = start.toISOString();
     draft.end = end.toISOString();
-    draft.carModel = carNames[draft.carId];
-    draft.estimatedTotal = Math.ceil(duration / 24) * carRates[draft.carId];
+    draft.carModel = car.model;
+    draft.estimatedTotal = Math.ceil(duration / 24) * car.rate;
     saveDraft(draft);
     routeTo("/payment");
   }
@@ -738,7 +832,7 @@ function bindGlobalEvents() {
         );
       const summary = document.querySelector("#selected-car-summary");
       if (summary) summary.innerHTML = selectedCarSummary(action.dataset.carId);
-      routeTo("/rentalform");
+      routeTo("/rentalform", { scrollToTop: false });
     }
     if (name === "select-car") {
       window.__selectedCarId = action.dataset.carId;
@@ -746,12 +840,13 @@ function bindGlobalEvents() {
       if (input) input.value = action.dataset.carId;
       document
         .querySelectorAll(".car-option")
-        .forEach((item) =>
-          item.classList.toggle(
-            "is-selected",
-            item.dataset.carId === action.dataset.carId,
-          ),
-        );
+        .forEach((item) => {
+          const selected = item.dataset.carId === action.dataset.carId;
+          item.classList.toggle("is-selected", selected);
+          item.setAttribute("aria-pressed", String(selected));
+          const choiceLabel = item.querySelector(".car-option-choice small");
+          if (choiceLabel) choiceLabel.textContent = selected ? "Selected" : "Choose";
+        });
       const summary = document.querySelector("#selected-car-summary");
       if (summary) summary.innerHTML = selectedCarSummary(action.dataset.carId);
     }
@@ -830,6 +925,22 @@ function bindGlobalEvents() {
   });
   document.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (event.target.id === "customer-feedback-form") {
+      const form = event.target;
+      const submit = form.querySelector("[type='submit']");
+      submit.disabled = true;
+      try {
+        await api.createFeedback(Object.fromEntries(new FormData(form)));
+        app.innerHTML = await renderCustomerFeedback();
+        startCustomerFeedbackRefresh();
+        showToast("Your report was sent to our team.", "success");
+      } catch (error) {
+        showToast(error.message, "error");
+      } finally {
+        if (submit.isConnected) submit.disabled = false;
+      }
+      return;
+    }
     if (event.target.id === "admin-user-form") {
       try {
         await api.updateAdminUser(
@@ -1019,6 +1130,7 @@ function renderCarsIntoApp() {
 
 async function render() {
   if (adminRefreshTimer) { window.clearInterval(adminRefreshTimer); adminRefreshTimer = null; }
+  if (feedbackRefreshStop) { feedbackRefreshStop(); feedbackRefreshStop = null; }
   setTheme(theme());
   const path = currentPath();
   try {
@@ -1062,15 +1174,55 @@ async function render() {
     return;
   }
   if (path === "/rentalform") {
+    if (api.getCurrentUser()) {
+      try {
+        window.__bookingCars = await api.getCars({ status: "AVAILABLE" });
+      } catch (error) {
+        app.innerHTML = shell(
+          `<section class="empty-state section-wrap"><span class="eyebrow">Fleet unavailable</span><h1>We couldn't load the cars.</h1><p>${escapeHtml(error.message)}</p><a class="button" href="/rentalform" data-route="/rentalform">Try again ${icons.arrow}</a></section>`,
+          "/rentalform",
+        );
+        return;
+      }
+    } else {
+      window.__bookingCars = [];
+    }
     app.innerHTML = renderRentalForm();
+    const rentalForm = app.querySelector("#rental-form");
+    if (rentalForm) {
+      restoreRentalDraft(rentalForm);
+      const submitButton = rentalForm.querySelector(
+        'button[type="submit"], button:not([type])',
+      );
+      if (submitButton) submitButton.disabled = !window.__bookingCars.length;
+    }
     return;
   }
   if (path === "/payment") {
     app.innerHTML = renderPayment();
+    const paymentForm = app.querySelector("#payment-form");
+    if (paymentForm) {
+      const backLink = document.createElement("a");
+      backLink.className = "button button-small payment-back-link";
+      backLink.href = "/rentalform";
+      backLink.dataset.route = "/rentalform";
+      backLink.textContent = "← Back to reservation information";
+      paymentForm.prepend(backLink);
+    }
     return;
   }
   if (path === "/rentaldetails") {
     app.innerHTML = await renderRentalDetails();
+    if (!["STAFF", "MANAGER", "ADMIN"].includes(api.getCurrentUser()?.role)) {
+      app
+        .querySelectorAll('[data-action="confirm-car-pickup"], [data-action="confirm-car-return"]')
+        .forEach((button) => button.remove());
+    }
+    return;
+  }
+  if (path === "/feedback") {
+    app.innerHTML = await renderCustomerFeedback();
+    startCustomerFeedbackRefresh();
     return;
   }
   app.innerHTML = renderHome();
