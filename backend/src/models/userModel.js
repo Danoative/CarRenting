@@ -13,13 +13,24 @@ async function findUserByEmail(email) {
   return rows[0] ?? null;
 }
 
-async function createUser({ id, name, email, phone, passwordHash }) {
-  // Store the password hash and assign the defauly customer role.
-  await pool.execute(
-    `INSERT INTO users (id, full_name, email, phone, role, password_hash)
-        VALUES (?, ?, ? ,?, ?, ?)`,
-    [id, name, email, phone, "USER", passwordHash],
-  );
+async function createUser({ name, email, phone, passwordHash }) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [sequence] = await connection.execute("INSERT INTO user_id_sequence () VALUES ()");
+    const id = `USR-${String(sequence.insertId).padStart(8, "0")}`;
+    if (id.length > 12) throw new RangeError("The user ID sequence exceeded the supported ID length.");
+    await connection.execute(
+      `INSERT INTO users (id, full_name, email, phone, role, password_hash)
+       VALUES (?, ?, ?, ?, 'USER', ?)`,
+      [id, name, email, phone, passwordHash],
+    );
+    await connection.commit();
+    return id;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally { connection.release(); }
 }
 
 async function findAllUsersForAdmin() {
@@ -47,8 +58,23 @@ async function findAllUsersForAdmin() {
   return rows;
 }
 
-async function updateUserForAdmin(id, { name, email, phone }) {
-  await pool.execute("UPDATE users SET full_name = ?, email = ?, phone = ? WHERE id = ?", [name, email, phone, id]);
+async function updateUserForAdmin(id, { name, email, phone, role }) {
+  await pool.execute("UPDATE users SET full_name = ?, email = ?, phone = ?, role = ? WHERE id = ?", [name, email, phone, role, id]);
+}
+
+async function createUserForAdmin({ name, email, phone, passwordHash, role }) {
+  const prefixes = { USER: "USR", STAFF: "STF", TECHNICIAN: "TEC", MANAGER: "MGR" };
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [sequence] = await connection.execute("INSERT INTO user_id_sequence () VALUES ()");
+    const id = `${prefixes[role]}-${String(sequence.insertId).padStart(8, "0")}`;
+    if (id.length > 12) throw new RangeError("The account ID sequence exceeded the supported ID length.");
+    await connection.execute("INSERT INTO users (id, full_name, email, phone, role, password_hash) VALUES (?, ?, ?, ?, ?, ?)", [id, name, email, phone, role, passwordHash]);
+    await connection.commit();
+    return id;
+  } catch (error) { await connection.rollback(); throw error; }
+  finally { connection.release(); }
 }
 
 async function setUserDisabled(id, disabled, actingAdminId) {
@@ -66,4 +92,4 @@ async function setUserDisabled(id, disabled, actingAdminId) {
   finally { connection.release(); }
 }
 
-module.exports = { findUserByEmail, createUser, findAllUsersForAdmin, updateUserForAdmin, setUserDisabled };
+module.exports = { findUserByEmail, createUser, createUserForAdmin, findAllUsersForAdmin, updateUserForAdmin, setUserDisabled };

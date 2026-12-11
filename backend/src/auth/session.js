@@ -23,6 +23,13 @@ async function getSession(request) {
      WHERE s.session_token_hash = ?
        AND s.revoked_at IS NULL
        AND s.expires_at > UTC_TIMESTAMP()
+       AND s.id = (
+         SELECT MAX(active_session.id)
+         FROM sessions AS active_session
+         WHERE active_session.user_id = s.user_id
+           AND active_session.revoked_at IS NULL
+           AND active_session.expires_at > UTC_TIMESTAMP()
+       )
        AND u.is_disabled = FALSE
      LIMIT 1`,
     [tokenHash],
@@ -32,16 +39,22 @@ async function getSession(request) {
 }
 
 async function revokeSession(sessionId) {
-  // Revoke only the session used by this request.
+  const [rows] = await pool.execute(
+    "SELECT user_id FROM sessions WHERE id = ? LIMIT 1",
+    [sessionId],
+  );
+  if (!rows[0]) return;
+
+  // Revoke all account sessions so older sessions cannot become active again.
   await pool.execute(
     `UPDATE sessions
          SET revoked_at = UTC_TIMESTAMP()
-         WHERE id = ? AND revoked_at IS NULL`,
-    [sessionId],
+         WHERE user_id = ? AND revoked_at IS NULL`,
+    [rows[0].user_id],
   );
 }
 
-async function createSession(userId, tokenHash, deviceHash) {
+async function createSession(userId, tokenHash) {
   const connection = await pool.getConnection();
 
   try {
@@ -52,23 +65,22 @@ async function createSession(userId, tokenHash, deviceHash) {
       userId,
     ]);
 
-    // Revoke active sessions for this account and device.
+    // Keep only the new active session for this account, regardless of device.
     await connection.execute(
       `UPDATE sessions
        SET revoked_at = UTC_TIMESTAMP()
        WHERE user_id = ?
-         AND device_fingerprint_hash = ?
          AND revoked_at IS NULL
          AND expires_at > UTC_TIMESTAMP()`,
-      [userId, deviceHash],
+      [userId],
     );
 
     // Create the new session in the same transaction.
     await connection.execute(
       `INSERT INTO sessions
-         (user_id, session_token_hash, device_fingerprint_hash, expires_at)
-       VALUES (?, ?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 8 HOUR))`,
-      [userId, tokenHash, deviceHash],
+         (user_id, session_token_hash, expires_at)
+       VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 8 HOUR))`,
+      [userId, tokenHash],
     );
 
     await connection.commit();

@@ -38,7 +38,7 @@ async function getSummary() {
   };
 }
 
-async function getRentals({ carId = "ALL", status = "ALL" } = {}) {
+async function getRentals({ carId = "ALL", status = "ALL", carStatus = "ALL" } = {}) {
   const pool = require("../db");
   const [rows] = await pool.execute(
     `SELECT r.id, r.transaction_id, r.user_id, u.full_name AS user_name,
@@ -49,8 +49,9 @@ async function getRentals({ carId = "ALL", status = "ALL" } = {}) {
      JOIN cars AS c ON c.id = r.car_id
      WHERE (? = 'ALL' OR r.car_id = ?)
        AND (? = 'ALL' OR r.status = ?)
+       AND (? = 'ALL' OR c.status = ?)
      ORDER BY r.created_at DESC`,
-    [carId, carId, status, status],
+    [carId, carId, status, status, carStatus, carStatus],
   );
   return rows.map((row) => ({
     id: row.id, transactionId: row.transaction_id, userId: row.user_id,
@@ -64,15 +65,16 @@ async function getTransactions() {
   const pool = require("../db");
   const [rows] = await pool.execute(
     `SELECT t.id, t.rental_id, u.full_name AS user_name, t.amount,
-            t.payment_method, t.status, t.created_at
+            t.payment_method, r.payment_timing, t.status, t.created_at
      FROM transactions AS t
      JOIN users AS u ON u.id = t.user_id
+     JOIN rentals AS r ON r.id = t.rental_id
      ORDER BY t.created_at DESC`,
   );
   return rows.map((row) => ({
     id: row.id, rentalId: row.rental_id, userName: row.user_name,
     amount: Number(row.amount), method: row.payment_method,
-    status: row.status, createdAt: row.created_at,
+    status: row.status, paymentTiming: row.payment_timing, createdAt: row.created_at,
   }));
 }
 

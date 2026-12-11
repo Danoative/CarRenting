@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staff reservations · Velora</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/technician.css" />
+    <link rel="stylesheet" href="/staff.css" />
+  </head>
+  <body class="staff-page">
+    <aside class="tech-sidebar staff-sidebar">
+      <a class="brand brand-light" href="/homepage"
+        ><span class="brand-mark">V</span
+        ><span><strong>velora</strong><small>STAFF</small></span></a
+      >
+      <nav class="staff-section-nav" role="tablist" aria-label="Staff workspace" aria-orientation="vertical">
+        <a class="active" id="staff-reservations-tab" href="#staff-reservations-panel" role="tab" aria-selected="true" aria-controls="staff-reservations-panel" data-staff-tab="reservations">▤ <span>Reservations</span></a>
+        <a id="staff-feedback-tab" href="#staff-feedback-panel" role="tab" aria-selected="false" aria-controls="staff-feedback-panel" data-staff-tab="feedback" tabindex="-1">◉ <span>Customer feedback</span></a>
+        <a id="staff-reports-tab" href="#staff-reports-panel" role="tab" aria-selected="false" aria-controls="staff-reports-panel" data-staff-tab="reports" tabindex="-1">✉ <span>Staff reports</span></a>
+      </nav>
+      <div class="tech-sidebar-bottom staff-sidebar-bottom">
+        <span class="staff-avatar">LN</span><span><strong>Linh Nguyen</strong><small>Customer service</small></span>
+      </div>
+    </aside>
+    <div class="tech-main staff-shell">
+    <header class="topbar staff-topbar">
+      <a class="brand" href="/homepage"
+        ><span class="brand-mark">V</span
+        ><span><strong>velora</strong><small>CAR RENTAL</small></span></a
+      >
+      <button class="mobile-menu" type="button" aria-label="Toggle navigation">☰</button>
+      <nav class="main-nav workflow-nav" aria-label="Main navigation"></nav>
+      <button class="icon-button theme-toggle" type="button" aria-label="Switch to dark theme"></button>
+      <div class="staff-user">
+        <span class="staff-avatar">LN</span
+        ><span
+          ><strong>Linh Nguyen</strong><small>Customer service</small></span
+        >
+      </div>
+    </header>
+    <main class="staff-main">
+      <section class="staff-heading">
+        <div>
+          <span class="eyebrow">Front desk</span>
+          <h1>Staff workspace</h1>
+          <p>Manage reservations, customer feedback, and internal reports.</p>
+        </div>
+        <div class="staff-date">
+          <strong>Today</strong><span>Monday · 08:00–22:00</span>
+        </div>
+      </section>
+      <section id="staff-reservations-panel" class="staff-tab-panel" role="tabpanel" aria-labelledby="staff-reservations-tab" data-staff-panel="reservations">
+      <section class="staff-stats">
+        <article><span>Pickups today</span><strong>08</strong></article>
+        <article><span>Returns expected</span><strong>05</strong></article>
+        <article><span>Completed returns</span><strong>03</strong></article>
+      </section>
+      <section class="staff-workspace">
+        <div class="staff-list-panel">
+          <div class="staff-toolbar">
+            <div>
+              <span class="eyebrow">Customer bookings</span>
+              <h2>Reservation queue</h2>
+            </div>
+            <label class="staff-search"
+              >⌕ <input placeholder="Search customer or ID"
+            /></label>
+          </div>
+          <div class="staff-filters">
+            <button class="selected" data-view="All">All <b>0</b></button
+            ><button data-view="Pickup">Pickup <b>0</b></button><button data-view="On rent">On rent <b>0</b></button
+            ><button data-view="Return">Return <b>0</b></button>
+          </div>
+          <div class="reservation-list">
+            <button class="reservation-row selected">
+              <span class="row-avatar coral">MT</span
+              ><span class="row-main"
+                ><strong>Minh Tran</strong
+                ><small>RSV-240819 · Toyota Corolla Cross</small></span
+              ><span class="row-time"
+                ><strong>09:30</strong><small>Pickup</small></span
+              ><span class="status-pill status-confirmed">Confirmed</span>
+            </button>
+            <button class="reservation-row">
+              <span class="row-avatar sage">HL</span
+              ><span class="row-main"
+                ><strong>Ha Le</strong
+                ><small>RSV-240818 · Honda City RS</small></span
+              ><span class="row-time"
+                ><strong>10:15</strong><small>Return</small></span
+              ><span class="status-pill status-rented">On rent</span>
+            </button>
+            <button class="reservation-row">
+              <span class="row-avatar gold">PQ</span
+              ><span class="row-main"
+                ><strong>Phuc Quang</strong
+                ><small>RSV-240817 · Mazda CX-5 Premium</small></span
+              ><span class="row-time"
+                ><strong>11:00</strong><small>Pickup</small></span
+              ><span class="status-pill status-confirmed">Confirmed</span>
+            </button>
+            <button class="reservation-row">
+              <span class="row-avatar violet">NA</span
+              ><span class="row-main"
+                ><strong>Ngoc Anh</strong
+                ><small>RSV-240816 · VinFast VF 8</small></span
+              ><span class="row-time"
+                ><strong>13:45</strong><small>Return</small></span
+              ><span class="status-pill status-rented">On rent</span>
+            </button>
+          </div>
+        </div>
+        <article class="staff-detail">
+          <div class="detail-top">
+            <div>
+              <span class="eyebrow">Reservation · RSV-240819</span>
+              <h2>Minh Tran</h2>
+              <p>Customer since October 2025</p>
+            </div>
+            <span class="status-pill status-confirmed">Confirmed</span>
+          </div>
+          <div class="staff-car">
+            <div class="staff-car-art car-sage"><span>🚘</span></div>
+            <div>
+              <small>Reserved vehicle</small
+              ><strong>Toyota Corolla Cross</strong
+              ><span>51K-902.18 · SUV · 5 seats</span>
+            </div>
+          </div>
+          <div class="staff-section-title">
+            <h3>Reservation details</h3>
+            <a href="#transaction">Transaction</a>
+          </div>
+          <dl class="staff-details">
+            <div>
+              <dt>Pickup</dt>
+              <dd>Today, 09:30 AM</dd>
+            </div>
+            <div>
+              <dt>Return</dt>
+              <dd>Dec 12, 2026 · 09:30 AM</dd>
+            </div>
+            <div>
+              <dt>Parking area</dt>
+              <dd>A12</dd>
+            </div>
+            <div>
+              <dt>Transaction ID</dt>
+              <dd>TXN-882014</dd>
+            </div>
+            <div>
+              <dt>Payment</dt>
+              <dd>Credit / debit card · Paid</dd>
+            </div>
+            <div>
+              <dt>Customer phone</dt>
+              <dd>+84 912 345 678</dd>
+            </div>
+            <div>
+              <dt>Driver license</dt>
+              <dd>B2-884193 · Verified</dd>
+            </div>
+            <div>
+              <dt>Total</dt>
+              <dd>4,900,000 ₫</dd>
+            </div>
+          </dl>
+          <div class="staff-actions">
+            <button class="button button-dark">Confirm pickup</button
+            ><button class="button button-outline">Cancel reservation</button>
+          </div>
+          <div class="maintenance-box">
+            <div>
+              <span class="eyebrow">Return handoff</span>
+              <h3>Report a maintenance issue</h3>
+              <p>Send missing parts or repair notes to the technician queue.</p>
+            </div>
+            <label
+              >Issue type<select>
+                <option>Missing parts</option>
+                <option>Repair needed</option>
+              </select></label
+            ><label
+              >Notes for technician<textarea
+                rows="3"
+                placeholder="Describe the missing part or repair needed..."
+              ></textarea></label
+            ><button class="button button-small">Send to technician</button>
+          </div>
+        </article>
+      </section>
+      </section>
+      <section id="staff-feedback-panel" class="customer-feedback-section" role="tabpanel" aria-labelledby="staff-feedback-tab" data-staff-panel="feedback" hidden>
+        <div class="customer-feedback-heading"><div><span class="eyebrow">Customer support</span><h2>Feedback reports</h2></div><span class="feedback-count"></span></div>
+        <div class="customer-feedback-list"></div>
+      </section>
+      <section id="staff-reports-panel" class="staff-report-section" role="tabpanel" aria-labelledby="staff-reports-tab" data-staff-panel="reports" hidden>
+        <div class="customer-feedback-heading"><div><span class="eyebrow">Private team channel</span><h2>Report an internal issue</h2><p>Only Managers and Admins can read these reports and reply to you.</p></div><span class="staff-report-count"></span></div>
+        <div class="staff-report-workspace">
+          <form id="staff-internal-report-form" class="staff-report-form">
+            <label>Issue type<select name="category" required><option value="" disabled selected>Select a topic</option><option>Customer issue</option><option>Vehicle or equipment</option><option>Scheduling</option><option>Safety concern</option><option>Process or policy</option><option>Other</option></select></label>
+            <label>Describe the issue<textarea name="message" rows="5" maxlength="2000" placeholder="Share relevant details for the Manager..." required></textarea></label>
+            <button class="button button-dark" type="submit">Send private report</button>
+          </form>
+          <div class="staff-report-list"></div>
+        </div>
+      </section>
+    </main>
+    </div>
+    <script type="module" src="/staff.js"></script>
+  </body>
+</html>

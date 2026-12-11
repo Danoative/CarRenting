@@ -1,0 +1,10 @@
+const express = require("express");
+const { requireSession } = require("../middleware/requireSession");
+const { requireRole } = require("../middleware/requireRole");
+const { listTechnicianReports, createMaintenanceReport, updateMaintenanceReport } = require("../controllers/staffController");
+const router = express.Router();
+router.use(requireSession, requireRole("TECHNICIAN", "MANAGER", "ADMIN"));
+router.get("/", listTechnicianReports);
+router.post("/", createMaintenanceReport);
+router.patch("/:id", updateMaintenanceReport);
+module.exports = router;

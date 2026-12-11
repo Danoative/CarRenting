@@ -1,0 +1,550 @@
+.tech-sidebar {
+  background: var(--teal);
+  color: #f7f8f3;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 27px 20px 18px;
+  position: fixed;
+  width: 235px;
+}
+.tech-sidebar .brand {
+  margin: 0 0 60px 8px;
+}
+.brand-light .brand-mark {
+  background: var(--accent);
+  color: var(--teal);
+}
+.brand-light strong {
+  color: #f8f8f4;
+}
+.brand-light small {
+  color: #afcac1;
+}
+.tech-sidebar nav {
+  display: grid;
+  gap: 7px;
+}
+.tech-sidebar nav[hidden] {
+  display: none;
+}
+.tech-sidebar nav a {
+  align-items: center;
+  border-radius: 9px;
+  color: #b7cbc5;
+  display: flex;
+  font-size: 1rem;
+  gap: 12px;
+  padding: 12px;
+}
+.tech-sidebar nav a span {
+  flex: 1;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.tech-sidebar nav a .sidebar-icon,
+.tech-sidebar nav a .sidebar-notification {
+  flex: 0 0 auto;
+}
+.sidebar-icon {
+  display: inline-flex;
+  flex: 0 0 18px;
+  height: 18px;
+  width: 18px;
+}
+.sidebar-icon svg {
+  fill: none;
+  height: 100%;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  width: 100%;
+}
+.tech-sidebar nav a b {
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  font-size: 0.62rem;
+  padding: 3px 7px;
+}
+.sidebar-notification {
+  align-items: center;
+  background: #d65b4b;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 0.62rem;
+  font-weight: 800;
+  justify-content: center;
+  line-height: 1;
+  min-height: 19px;
+  min-width: 19px;
+  padding: 0 5px;
+}
+.sidebar-notification[hidden] {
+  display: none;
+}
+.tech-sidebar nav a.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: white;
+}
+.tech-sidebar-bottom {
+  align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  gap: 9px;
+  margin-top: auto;
+  padding: 18px 2px 0;
+}
+.tech-avatar {
+  align-items: center;
+  background: var(--accent);
+  border-radius: 50%;
+  color: var(--ink);
+  display: flex;
+  flex: 0 0 38px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  height: 38px;
+  justify-content: center;
+  width: 38px;
+}
+.tech-sidebar-bottom strong,
+.tech-sidebar-bottom small {
+  display: block;
+}
+.tech-sidebar-bottom strong {
+  font-size: 0.69rem;
+}
+.tech-sidebar-bottom small {
+  color: #a9c1b9;
+  font-size: 0.6rem;
+  margin-top: 3px;
+}
+.tech-sidebar-bottom button {
+  background: none;
+  border: 0;
+  color: white;
+  font-size: 1.2rem;
+  margin-left: auto;
+}
+.technician-page {
+  background: var(--paper);
+  min-height: 100vh;
+}
+.tech-main {
+  margin-left: 235px;
+}
+.technician-topbar { margin: 0; max-width: none; }
+.tech-header {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  padding: 35px 4vw 26px;
+}
+.tech-header h1 {
+  font-size: 2rem;
+  margin: 0 0 6px;
+}
+.tech-header p {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  margin: 0;
+}
+.tech-header .eyebrow {
+  margin-bottom: 5px;
+}
+.manager-workflow-tabs {
+  margin: 0 4vw;
+}
+.manager-workflow-section {
+  margin: 22px 4vw 40px;
+  max-width: none;
+}
+.tech-content {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(390px, 0.9fr) minmax(440px, 1.1fr);
+  padding: 25px 4vw;
+}
+.tech-inbox,
+.tech-message {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow: hidden;
+}
+.tech-inbox-head {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  padding: 19px;
+}
+.tech-inbox-head h2 {
+  font:
+    800 1.1rem Manrope,
+    sans-serif;
+  margin: 0 0 4px;
+}
+.tech-inbox-head span {
+  color: var(--ink-soft);
+  font-size: 0.64rem;
+}
+.tech-inbox-head select {
+  font-size: 0.65rem;
+  min-height: 35px;
+  padding: 7px;
+  width: 125px;
+}
+.tech-mail-list {
+  display: grid;
+}
+.tech-mail {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  padding: 14px 12px;
+  text-align: left;
+}
+.tech-mail.selected {
+  background: #f7f4ed;
+}
+html[data-theme="dark"] .tech-mail.selected {
+  background: var(--paper-deep);
+}
+.mail-priority {
+  background: transparent;
+  border-radius: 50%;
+  flex: 0 0 7px;
+  height: 7px;
+}
+.tech-mail.unread .mail-priority {
+  background: var(--accent-deep);
+}
+.mail-car {
+  align-items: center;
+  border-radius: 8px;
+  display: flex;
+  flex: 0 0 43px;
+  font-size: 1.25rem;
+  height: 43px;
+  justify-content: center;
+}
+.mail-copy {
+  flex: 1;
+  min-width: 0;
+}
+.mail-copy strong,
+.mail-copy small,
+.mail-copy > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-copy strong {
+  font-size: 0.71rem;
+}
+.mail-copy small,
+.mail-copy > span {
+  color: var(--ink-soft);
+  font-size: 0.61rem;
+  margin-top: 4px;
+}
+.mail-time {
+  align-items: end;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.mail-time b {
+  font-size: 0.59rem;
+}
+.mail-tag {
+  border-radius: 30px;
+  display: inline-block;
+  font-size: 0.56rem;
+  font-weight: 800;
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+.mail-tag.missing {
+  background: #f7e8c9;
+  color: #94642d;
+}
+.mail-tag.repair {
+  background: #f6d9d5;
+  color: #a64f4b;
+}
+.tech-message {
+  padding: 0 24px;
+}
+.message-actions {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  display: flex;
+  font-size: 0.65rem;
+  justify-content: space-between;
+  padding: 13px 0;
+}
+.message-actions button {
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+.message-heading {
+  padding: 23px 0 16px;
+}
+.message-heading h2 {
+  font:
+    800 1.35rem Manrope,
+    sans-serif;
+  margin: 11px 0 4px;
+}
+.message-heading p {
+  color: var(--ink-soft);
+  font-size: 0.69rem;
+  margin: 0;
+}
+.message-sender {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 10px;
+  padding: 13px 0;
+}
+.message-sender strong,
+.message-sender span {
+  display: block;
+}
+.message-sender strong {
+  font-size: 0.68rem;
+}
+.message-sender strong small {
+  color: var(--ink-soft);
+  font-size: 0.62rem;
+  font-weight: 500;
+}
+.message-sender div > span {
+  color: var(--ink-soft);
+  font-size: 0.6rem;
+  margin-top: 4px;
+}
+.message-sender button {
+  background: none;
+  border: 0;
+  color: var(--accent-deep);
+  font-size: 0.66rem;
+  font-weight: 700;
+  margin-left: auto;
+}
+.message-body {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  line-height: 1.7;
+  padding: 10px 0;
+}
+.message-vehicle {
+  align-items: center;
+  background: var(--paper);
+  border-radius: 10px;
+  color: var(--ink);
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 13px;
+}
+.message-vehicle > span {
+  font-size: 1.5rem;
+}
+.message-vehicle div {
+  display: grid;
+  gap: 3px;
+}
+.message-vehicle div:last-child {
+  margin-left: auto;
+}
+.message-vehicle small,
+.message-vehicle span {
+  color: var(--ink-soft);
+  font-size: 0.58rem;
+}
+.message-vehicle strong {
+  font-size: 0.66rem;
+}
+.message-footer {
+  align-items: end;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 16px 0;
+}
+.message-footer label {
+  flex: 1;
+  font-size: 0.63rem;
+}
+.message-footer select {
+  display: block;
+  font-size: 0.68rem;
+  margin-top: 5px;
+  min-height: 39px;
+}
+.message-footer .button {
+  font-size: 0.68rem;
+  padding: 11px 14px;
+}
+@media (max-width: 1100px) {
+  .tech-content {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .tech-sidebar {
+    min-height: auto;
+    padding: 13px;
+    position: static;
+    width: auto;
+  }
+  .tech-sidebar .brand {
+    margin: 0;
+  }
+  .tech-sidebar nav {
+    display: flex;
+    margin-top: 15px;
+  }
+  .tech-sidebar nav a {
+    flex: 1;
+    justify-content: center;
+    padding: 9px;
+  }
+  .tech-sidebar nav a span {
+    flex: initial;
+  }
+  .tech-sidebar nav a b,
+  .tech-sidebar-bottom {
+    display: none;
+  }
+  .tech-sidebar nav a .sidebar-notification {
+    display: inline-flex;
+  }
+  .tech-main {
+    margin-left: 0;
+  }
+  .tech-header {
+    padding: 25px 5vw 18px;
+  }
+  .tech-header h1 {
+    font-size: 1.6rem;
+  }
+  .tech-content {
+    padding: 15px 4vw;
+  }
+  .tech-message {
+    padding: 0 15px;
+  }
+  .tech-inbox-head {
+    align-items: start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tech-mail {
+    gap: 7px;
+    padding: 11px 7px;
+  }
+  .mail-car {
+    flex-basis: 35px;
+    height: 35px;
+  }
+  .mail-tag {
+    font-size: 0.49rem;
+    padding: 4px 6px;
+  }
+  .message-vehicle {
+    flex-wrap: wrap;
+  }
+  .message-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .message-footer .button {
+    width: 100%;
+  }
+}
+
+.registered-cars { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; grid-column: 1 / -1; overflow: hidden; }
+.registered-cars-head { align-items: center; display: flex; justify-content: space-between; padding: 16px 20px; }
+.registered-cars-head h2 { font: 800 1.05rem Manrope, sans-serif; margin: 0 0 3px; }
+.registered-cars-head span { color: var(--ink-soft); font-size: .65rem; }
+.registered-cars-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.registered-cars-list > div { align-items: center; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: space-between; padding: 11px 16px; }
+.registered-cars-list strong { font-size: .68rem; }.registered-cars-list span { color: var(--ink-soft); font-size: .6rem; flex: 1; }
+.registered-cars-list .status-pill { font-size: .5rem; }
+.direct-repair { border-top: 1px solid var(--line); display: grid; gap: 10px; grid-template-columns: 1fr 1fr; padding: 15px 18px; }
+.direct-repair[hidden] { display: none; }.direct-repair label { color: var(--ink); font-size: .65rem; }.direct-repair select, .direct-repair textarea { display: block; margin-top: 5px; }.direct-repair label:nth-child(3) { grid-column: 1 / -1; }.direct-repair button { justify-self: start; }
+@media (max-width: 680px) { .registered-cars-list { grid-template-columns: 1fr; }.registered-cars-list > div { flex-wrap: wrap; }.direct-repair { grid-template-columns: 1fr; }.direct-repair label:nth-child(3) { grid-column: auto; } }
+
+.workflow-toast { align-items: center; background: var(--teal); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); color: white; display: flex; gap: 18px; justify-content: space-between; max-width: min(520px, calc(100vw - 32px)); padding: 15px 18px; position: fixed; right: 20px; top: 18px; z-index: 1000; }
+.workflow-toast[role="alert"] { background: #8b433a; border-color: #a85a4d; }.workflow-toast button { background: transparent; border: 0; color: inherit; cursor: pointer; font-size: 1.3rem; padding: 2px 5px; }.workflow-toast:focus { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.technician-topbar .workflow-nav { flex: 1 1 auto; gap: 14px; justify-content: flex-end; min-width: 0; overflow-x: auto; }
+.technician-topbar .workflow-nav a { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 720px) { .technician-topbar .workflow-nav { flex-basis: 100%; flex-direction: column; justify-content: start; overflow: visible; } }
+
+.manager-workflow-tabs.manager-sidebar-nav {
+  align-items: stretch;
+  border: 0;
+  display: grid;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 0 16px;
+  overflow: visible;
+}
+.tech-sidebar .manager-sidebar-nav .workflow-tab {
+  align-items: center;
+  border: 0;
+  border-radius: 9px;
+  color: #b7cbc5;
+  display: flex;
+  flex: initial;
+  gap: 12px;
+  padding: 12px;
+  text-align: left;
+  width: 100%;
+}
+.tech-sidebar .manager-sidebar-nav .workflow-tab .sidebar-notification {
+  margin-left: auto;
+}
+.tech-sidebar .manager-sidebar-nav .workflow-tab[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.12);
+  border: 0;
+  color: white;
+}
+.tech-sidebar .manager-sidebar-nav .workflow-tab:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 680px) {
+  .manager-workflow-tabs.manager-sidebar-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 8px;
+  }
+  .tech-sidebar .manager-sidebar-nav .workflow-tab {
+    font-size: 0.62rem;
+    line-height: 1.2;
+    padding: 8px 4px;
+    text-align: center;
+  }
+}
