@@ -45,14 +45,3 @@ npm start
 ```
 
 Open `http://localhost:5173`. The frontend and API are served from the same origin; API routes use `/api`. Configure the local database connection in `backend/.env` before using database-backed features.
-
-## Deploy on Render
-
-Create one **Web Service** for this repository. Leave the root directory blank (the repository root), use `npm install --prefix backend` as the build command, and `npm start` as the start command. Set these environment variables in Render:
-
-- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`: use the connection values from TiDB.
-- `DB_SSL=true`
-- `NODE_ENV=production`
-- `CLIENT_ORIGINS`: the exact public origin Render assigns to this Web Service, such as `https://your-service.onrender.com`.
-
-Do not set `PORT`; Render provides it. The frontend calls `/api` on the same origin, so no separate frontend service or `VELORA_API_BASE_URL` is needed. After deployment, check `https://your-service.onrender.com/api/health`; this confirms the API process responds but does not verify its database connection. See [BACKEND_GUIDE.md](./BACKEND_GUIDE.md) for backend details.
