@@ -20,6 +20,7 @@ require.cache[controllerPath] = {
   loaded: true,
   exports: {
     getMyRental() {},
+    getMyRentalHistory() {},
     createRental() {},
     cancelRental() {},
     confirmRentalPickup() {},
@@ -72,5 +73,19 @@ test("only staff, managers, and admins can confirm reservation pickup or return"
       assert.equal(staff.response.statusCode, 200);
       assert.equal(staff.continued, true);
     }
+  }
+});
+
+test("only customer accounts can access their reservation history route", () => {
+  const guard = roleGuard("/history");
+  const customer = invoke(guard, "USER");
+  assert.equal(customer.response.statusCode, 200);
+  assert.equal(customer.continued, true);
+
+  for (const role of ["STAFF", "TECHNICIAN", "MANAGER", "ADMIN"]) {
+    const otherRole = invoke(guard, role);
+    assert.equal(otherRole.response.statusCode, 403);
+    assert.equal(otherRole.response.body.error, "FORBIDDEN");
+    assert.equal(otherRole.continued, false);
   }
 });

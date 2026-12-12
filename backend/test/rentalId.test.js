@@ -13,8 +13,8 @@ const connection = {
     if (sql.includes("SELECT id FROM users")) {
       return [[{ id: parameters[0] }], []];
     }
-    if (sql.includes("SELECT status, daily_rate FROM cars")) {
-      return [[{ status: "AVAILABLE", daily_rate: 100 }], []];
+    if (sql.includes("SELECT status, daily_rate, parking_area FROM cars")) {
+      return [[{ status: "AVAILABLE", daily_rate: 100, parking_area: "A7" }], []];
     }
     if (sql.includes("FROM rentals AS r")) return [[], []];
     if (sql.includes("FROM rentals\n       WHERE car_id")) return [[], []];
@@ -81,6 +81,13 @@ test("fresh reservation IDs are readable and increase with each booking", async 
     [
       ["RES-00000001", "TXN-00000001"],
       ["RES-00000002", "TXN-00000002"],
+    ],
+  );
+  assert.deepEqual(
+    rentalInserts.map(({ parameters }) => parameters.slice(4, 6)),
+    [
+      ["A7", "A7"],
+      ["A7", "A7"],
     ],
   );
   assert.equal(

@@ -1,5 +1,6 @@
 const {
   findActiveRentalByUserId,
+  findRentalHistoryByUserId,
   createRentalRecord,
   cancelRentalRecord,
 } = require("../models/rentalModel");
@@ -15,6 +16,8 @@ function toRentalResponse(row) {
     userId: row.user_id,
     userName: row.full_name,
     carId: row.car_id,
+    pickupArea: row.pickup_area,
+    returnArea: row.return_area,
     carModel: row.car_model,
     driverLicenseId: row.driver_license_id,
     driverClass: row.driver_class,
@@ -48,6 +51,15 @@ async function getMyRental(request, response, next) {
     return response.status(200).json(toRentalResponse(row));
   } catch (error) {
     next(error);
+  }
+}
+
+async function getMyRentalHistory(request, response, next) {
+  try {
+    const rows = await findRentalHistoryByUserId(request.session.id);
+    return response.status(200).json(rows.map(toRentalResponse));
+  } catch (error) {
+    return next(error);
   }
 }
 
@@ -213,6 +225,7 @@ async function confirmRentalReturn(request, response, next) {
 
 module.exports = {
   getMyRental,
+  getMyRentalHistory,
   createRental,
   cancelRental,
   confirmRentalPickup,

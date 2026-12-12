@@ -8,6 +8,7 @@ const {
   updateUserForAdmin,
   setUserDisabled,
   createUserForAdmin,
+  setUserPasswordForAdmin,
 } = require("../models/userModel");
 const pool = require("../db");
 const { hashPassword } = require("../auth/password");
@@ -47,9 +48,20 @@ async function getAdminUsers(request, response, next) {
 }
 
 async function patchAdminUser(request, response, next) {
-  const { name, email, phone, role, disabled } = request.body ?? {};
+  const { name, email, phone, role, disabled, password } = request.body ?? {};
+  const hasPassword = Object.prototype.hasOwnProperty.call(request.body ?? {}, "password");
   const id = request.params.id;
   try {
+    if (hasPassword && password !== "" && (
+      typeof password !== "string" ||
+      password.length < 8 ||
+      Buffer.byteLength(password, "utf8") > 72
+    )) {
+      return response.status(422).json({
+        error: "INVALID_PASSWORD",
+        message: "A new password must be at least 8 characters and no more than 72 bytes.",
+      });
+    }
     if (disabled !== undefined) {
       if (typeof disabled !== "boolean")
         return response
@@ -97,6 +109,11 @@ async function patchAdminUser(request, response, next) {
             message: "Provide a valid name, email, and phone.",
           });
       await updateUserForAdmin(id, clean);
+    }
+    if (hasPassword && password !== "") {
+      const result = await setUserPasswordForAdmin(id, await hashPassword(password));
+      if (result === "NOT_FOUND")
+        return response.status(404).json({ error: "USER_NOT_FOUND", message: "Account not found." });
     }
     const [rows] = await pool.execute(
       "SELECT id, full_name, email, phone, role, is_disabled FROM users WHERE id = ?",
@@ -199,7 +216,7 @@ async function updateAdminRental(request, response, next) {
         });
     }
     const [cars] = await connection.execute(
-      "SELECT id, model, daily_rate, status FROM cars WHERE id = ? FOR UPDATE",
+      "SELECT id, model, daily_rate, parking_area, status FROM cars WHERE id = ? FOR UPDATE",
       [carId],
     );
     const car = cars[0];
@@ -232,9 +249,11 @@ async function updateAdminRental(request, response, next) {
       [rental.car_id],
     );
     await connection.execute(
-      "UPDATE rentals SET car_id = ?, rental_start = ?, rental_end = ?, total_amount = ? WHERE id = ?",
+      "UPDATE rentals SET car_id = ?, pickup_area = ?, return_area = ?, rental_start = ?, rental_end = ?, total_amount = ? WHERE id = ?",
       [
         carId,
+        car.parking_area,
+        car.parking_area,
         sqlStart,
         sqlEnd,
         Math.ceil((endDate - startDate) / 86400000) * Number(car.daily_rate),
