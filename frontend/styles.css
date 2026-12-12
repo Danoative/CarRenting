@@ -3055,6 +3055,90 @@ html[data-theme="dark"] .staff-report-form select,
 html[data-theme="dark"] .staff-report-reply-form textarea {
   background: var(--paper-deep);
 }
+html[data-theme="light"] .admin-hero,
+html[data-theme="light"] .admin-page {
+  color: #183637;
+}
+html[data-theme="light"] .admin-hero p,
+html[data-theme="light"] .admin-page .table-subtext,
+html[data-theme="light"] .admin-page .table-count,
+html[data-theme="light"] .admin-page .admin-date span {
+  color: #526d6c;
+}
+html[data-theme="light"] .admin-hero h1 em {
+  color: #a95f32;
+}
+html[data-theme="light"] .admin-page .button-danger-outline {
+  background: #f8e9e5;
+  border-color: #c47768;
+  color: #873d32;
+}
+html[data-theme="light"] .admin-page .button-danger-outline:hover {
+  background: #f2d8d2;
+  border-color: #a95b4c;
+}
+html[data-theme="light"] .admin-page .role-user {
+  background: #e2f2e7;
+  color: #245435;
+}
+html[data-theme="light"] .admin-page .role-admin {
+  background: #e2f1f8;
+  color: #1d4b68;
+}
+html[data-theme="light"] .admin-page .role-manager {
+  background: #f8edcf;
+  color: #6d4a0f;
+}
+html[data-theme="light"] .admin-page .role-staff {
+  background: #eee6f6;
+  color: #4b356b;
+}
+html[data-theme="light"] .admin-page .role-technician {
+  background: #f7e4e3;
+  color: #743638;
+}
+html[data-theme="dark"] .admin-hero,
+html[data-theme="dark"] .admin-page {
+  color: #edf4eb;
+}
+html[data-theme="dark"] .admin-hero p,
+html[data-theme="dark"] .admin-page .table-subtext,
+html[data-theme="dark"] .admin-page .table-count,
+html[data-theme="dark"] .admin-page .admin-date span {
+  color: #b6cbc6;
+}
+html[data-theme="dark"] .admin-hero h1 em {
+  color: #f3c18d;
+}
+html[data-theme="dark"] .admin-page .button-danger-outline {
+  background: #402522;
+  border-color: #b86259;
+  color: #ffc4b9;
+}
+html[data-theme="dark"] .admin-page .button-danger-outline:hover {
+  background: #582e29;
+  border-color: #dc8172;
+}
+html[data-theme="dark"] .admin-page .role-user {
+  background: #264936;
+  color: #b8f1c8;
+}
+html[data-theme="dark"] .admin-page .role-admin {
+  background: #24485e;
+  color: #bde8ff;
+}
+html[data-theme="dark"] .admin-page .role-manager {
+  background: #584321;
+  color: #ffe2a8;
+}
+html[data-theme="dark"] .admin-page .role-staff {
+  background: #4c3b64;
+  color: #e3d2ff;
+}
+html[data-theme="dark"] .admin-page .role-technician {
+  background: #5a3739;
+  color: #ffcece;
+}
 @media (max-width: 760px) {
   .feedback-page-grid {
     grid-template-columns: 1fr;
