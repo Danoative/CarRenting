@@ -177,7 +177,7 @@ authApp.use((error, request, response, next) => {
   });
 });
 
-const server = http.createServer(async (request, response) => {
+const requestHandler = async (request, response) => {
   if (request.method === "OPTIONS") {
     const origin = CLIENT_ORIGINS.includes(request.headers.origin) ? request.headers.origin : null;
     response.writeHead(204, {
@@ -292,13 +292,15 @@ const server = http.createServer(async (request, response) => {
     return;
   }
   sendJson(response, route.status, route.body);
-});
+};
 
-server.listen(PORT, () => {
-  console.log(`Velora backend skeleton listening at http://localhost:${PORT}`);
-  console.log(
-    "Implement the TODO routes described in BACKEND_GUIDE.md before connecting production data.",
-  );
-  console.log(`Admin dashboard entry path (admin login required): ${ADMIN_DASHBOARD_PATH}`);
-});
+if (require.main === module) {
+  const server = http.createServer(requestHandler);
+  server.listen(PORT, () => {
+    console.log(`Velora backend listening at http://localhost:${PORT}`);
+    console.log(`Admin dashboard entry path (admin login required): ${ADMIN_DASHBOARD_PATH}`);
+  });
+}
+
+module.exports = { requestHandler };
 

@@ -1,5 +1,5 @@
 const API_BASE_URL = (
-  process.env.VELORA_API_BASE_URL || "http://127.0.0.1:4000/api"
+  process.env.VELORA_API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 5173}/api`
 ).replace(/\/+$/, "");
 
 const PAGE_ROLES = Object.freeze({

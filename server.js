@@ -2,10 +2,10 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { URL } = require("node:url");
-const { authorizePage, requiredRolesForPage } = require("./pageAuthorization");
-
 const PORT = Number(process.env.PORT || 5173);
 const FRONTEND_ROOT = path.join(__dirname, "frontend");
+const { authorizePage, requiredRolesForPage } = require("./pageAuthorization");
+const { requestHandler: handleApiRequest } = require("./backend/src/server");
 
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -44,14 +44,18 @@ function sendFile(response, filePath, cacheControl = "no-cache") {
   });
 }
 
-const server = http.createServer(async (request, response) => {
+const requestHandler = async (request, response) => {
+  const requestUrl = new URL(request.url, `http://${request.headers.host || "localhost"}`);
+  if (requestUrl.pathname === "/api" || requestUrl.pathname.startsWith("/api/")) {
+    return handleApiRequest(request, response);
+  }
+
   if (request.method !== "GET" && request.method !== "HEAD") {
     response.writeHead(405, { Allow: "GET, HEAD" });
     response.end();
     return;
   }
 
-  const requestUrl = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   let filePath = safeFilePath(requestUrl.pathname);
 
   if (!filePath) {
@@ -112,8 +116,17 @@ const server = http.createServer(async (request, response) => {
     // History API fallback keeps /login, /rentalform, and other product routes usable.
     sendFile(response, path.join(FRONTEND_ROOT, "index.html"));
   });
-});
+};
 
-server.listen(PORT, () => {
-  console.log(`Car Rental frontend running at http://localhost:${PORT}`);
-});
+function createServer() {
+  return http.createServer(requestHandler);
+}
+
+if (require.main === module) {
+  const server = createServer();
+  server.listen(PORT, () => {
+    console.log(`Velora app running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = { createServer };
