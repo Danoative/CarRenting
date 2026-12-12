@@ -160,9 +160,9 @@ function shell(content, activePath = "/homepage") {
           ? `<a class="${activePath === "/feedback" ? "is-active" : ""}" href="/feedback" data-route="/feedback">Feedback &amp; reviews</a>`
           : ""
   }
-          ${["STAFF", "MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/staff.html">Staff desk</a>' : ""}
-          ${["TECHNICIAN", "MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/technician.html">Technician inbox</a>' : ""}
-          ${["MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/manager.html">Manager inbox</a>' : ""}
+          ${["STAFF", "MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/staff">Staff desk</a>' : ""}
+          ${["TECHNICIAN", "MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/technician">Technician inbox</a>' : ""}
+          ${["MANAGER", "ADMIN"].includes(user?.role) ? '<a href="/manager">Manager inbox</a>' : ""}
           ${
       isAdmin && window.__adminDashboardPath
           ? `<a class="${activePath === window.__adminDashboardPath ? "is-active" : ""}" href="${window.__adminDashboardPath}" data-route="${window.__adminDashboardPath}">Admin dashboard</a>`
@@ -323,135 +323,79 @@ function renderHome() {
               <option value="ALL">All parking areas</option>
               ${Array.from(
           { length: 20 },
-          (_, index) => ` < option value = "A${index + 1}" > Parking A$ {
-            index + 1
-        } < /option>`,
-      ).join("")
-      } <
-/select> <
-/label> <
-label >
-    <
-    span > Pickup date < /span> <
-    input type = "date"
-name = "date"
-value = "${todayDateInput()}" / >
-    <
-    /label> <
-    label >
-    <
-    span > Car type < /span> <
-    select name = "type" >
-    <
-    option value = "ALL" > Any type < /option> <
-    option > SUV < /option> <
-    option > Sedan < /option> <
-    option > MPV < /option> <
-    option > Electric SUV < /option> <
-    option > Hatchback < /option> <
-    option > Pickup < /option> <
-    /select> <
-    /label> <
-    button class = "button button-dark"
-type = "submit" > Search cars $ {
-        icons.arrow
-    } < /button> <
-    /form> <
-    /section> <
-    section class = "section-wrap intro-section" >
-    <
-    div class = "section-heading" >
-    <
-    span class = "eyebrow" > Why Velora < /span> <
-    h2 > Good journeys are made < br / > of little details. < /h2> <
-    /div> <
-    div class = "intro-grid" >
-    <
-    article class = "feature-card feature-card-dark" >
-    <
-    div class = "feature-number" > 01 < /div> <
-    div class = "feature-icon" > $ {
-        icons.shield
-    } < /div> <
-    h3 > Ready when you are < /h3> <
-    p > Every car is checked, cleaned, and prepared before your pickup window. < /p> <
-    a class = "card-link"
-href = "/cardetails"
-data - route = "/cardetails" > See availability $ {
-        icons.arrow
-    } < /a> <
-    /article> <
-    article class = "feature-card" >
-    <
-    div class = "feature-number" > 02 < /div> <
-    div class = "feature-icon feature-icon-soft" > $ {
-        icons.calendar
-    } < /div> <
-    h3 > Booking made easy < /h3> <
-    p > Choose a car, confirm your time, and keep your whole trip in one place. < /p> <
-    a class = "card-link"
-href = "/rentalform"
-data - route = "/rentalform" > Start a booking $ {
-        icons.arrow
-    } < /a> <
-    /article> <
-    article class = "feature-card feature-card-accent" >
-    <
-    div class = "feature-number" > 03 < /div> <
-    div class = "feature-icon" > $ {
-        icons.spark
-    } < /div> <
-    h3 > Support that feels human < /h3> <
-    p > Need a change ? Our simple rental details view keeps the next step clear. < /p> <
-    a class = "card-link"
-href = "/rentaldetails"
-data - route = "/rentaldetails" > View your trip $ {
-        icons.arrow
-    } < /a> <
-    /article> <
-    /div> <
-    /section> <
-    section class = "section-wrap fleet-preview" >
-    <
-    div class = "section-heading heading-row" >
-    <
-    div >
-    <
-    span class = "eyebrow" > A considered fleet < /span> <
-    h2 > Pick the feeling < br / >
-    for your trip. < /h2> <
-    /div> <
-    a class = "text-link"
-href = "/cardetails"
-data - route = "/cardetails" > View all cars < span > ↗ < /span></a >
-    <
-    /div> <
-    div class = "fleet-grid" >
-    $ {
-        fleetCard("Toyota Corolla Cross", "SUV · Hybrid", "980k", "sage", "CAR-001")
-    }
-$ {
-    fleetCard("Honda City RS", "Sedan · Automatic", "720k", "coral", "CAR-003")
-}
-$ {
-    fleetCard("VinFast VF 8", "Electric SUV", "1.45m", "violet", "CAR-005")
-} <
-/div> <
-/section> <
-section class = "statement-section" >
-<
-div class = "statement-inner" >
-<
-span class = "eyebrow light-eyebrow" > For the road ahead < /span> <
-    h2 > A car should make the day < br / > < em > feel lighter. < /em></h2 >
-    <
-    a class = "button button-light"
-href = "/rentalform"
-data - route = "/rentalform" > Make a plan $ {
-        icons.arrow
-    } < /a> <
-    /div> <
-    /section>
+          (_, index) => `<option value="A${index + 1}">Parking A${index + 1}</option>`,
+      ).join("")}
+            </select>
+          </label>
+          <label>
+            <span>Pickup date</span>
+            <input type="date" name="date" value="${todayDateInput()}" />
+          </label>
+          <label>
+            <span>Car type</span>
+            <select name="type">
+              <option value="ALL">Any type</option>
+              <option>SUV</option>
+              <option>Sedan</option>
+              <option>MPV</option>
+              <option>Electric SUV</option>
+              <option>Hatchback</option>
+              <option>Pickup</option>
+            </select>
+          </label>
+          <button class="button button-dark" type="submit">Search cars ${icons.arrow}</button>
+        </form>
+      </section>
+      <section class="section-wrap intro-section">
+        <div class="section-heading">
+          <span class="eyebrow">Why Velora</span>
+          <h2>Good journeys are made<br />of little details.</h2>
+        </div>
+        <div class="intro-grid">
+          <article class="feature-card feature-card-dark">
+            <div class="feature-number">01</div>
+            <div class="feature-icon">${icons.shield}</div>
+            <h3>Ready when you are</h3>
+            <p>Every car is checked, cleaned, and prepared before your pickup window.</p>
+            <a class="card-link" href="/cardetails" data-route="/cardetails">See availability ${icons.arrow}</a>
+          </article>
+          <article class="feature-card">
+            <div class="feature-number">02</div>
+            <div class="feature-icon feature-icon-soft">${icons.calendar}</div>
+            <h3>Booking made easy</h3>
+            <p>Choose a car, confirm your time, and keep your whole trip in one place.</p>
+            <a class="card-link" href="/rentalform" data-route="/rentalform">Start a booking ${icons.arrow}</a>
+          </article>
+          <article class="feature-card feature-card-accent">
+            <div class="feature-number">03</div>
+            <div class="feature-icon">${icons.spark}</div>
+            <h3>Support that feels human</h3>
+            <p>Need a change? Our simple rental details view keeps the next step clear.</p>
+            <a class="card-link" href="/rentaldetails" data-route="/rentaldetails">View your trip ${icons.arrow}</a>
+          </article>
+        </div>
+      </section>
+      <section class="section-wrap fleet-preview">
+        <div class="section-heading heading-row">
+          <div>
+            <span class="eyebrow">A considered fleet</span>
+            <h2>Pick the feeling<br />for your trip.</h2>
+          </div>
+          <a class="text-link" href="/cardetails" data-route="/cardetails">View all cars <span>↗</span></a>
+        </div>
+        <div class="fleet-grid">
+          ${fleetCard("Toyota Corolla Cross", "SUV · Hybrid", "980k", "sage", "CAR-001")}
+          ${fleetCard("Honda City RS", "Sedan · Automatic", "720k", "coral", "CAR-003")}
+          ${fleetCard("VinFast VF 8", "Electric SUV", "1.45m", "violet", "CAR-005")}
+        </div>
+      </section>
+      <section class="statement-section">
+        <div class="statement-inner">
+          <span class="eyebrow light-eyebrow">For the road ahead</span>
+          <h2>A car should make the day<br /><em>feel lighter.</em></h2>
+          <a class="button button-light" href="/rentalform" data-route="/rentalform">Make a plan ${icons.arrow}</a>
+        </div>
+      </section>
 `,
       "/homepage",
   );
