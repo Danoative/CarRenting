@@ -15,9 +15,14 @@ function selectManagerTab(tabName) {
     const selected = tab.dataset.managerTab === tabName;
     tab.setAttribute("aria-selected", String(selected));
     tab.tabIndex = selected ? 0 : -1;
+    tab.classList.toggle("active", selected);
   });
   document.querySelectorAll("[data-manager-panel]").forEach((panel) => {
-    panel.hidden = panel.dataset.managerPanel !== tabName;
+    const selected = panel.dataset.managerPanel === tabName;
+    const tab = document.querySelector(`[data-manager-tab="${tabName}"]`);
+    panel.hidden = !selected;
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", tab?.id || "");
   });
   const operationsNav = document.querySelector('.tech-sidebar a[href="#all"]')?.closest("nav");
   if (operationsNav) operationsNav.hidden = tabName !== "operations";
@@ -112,6 +117,8 @@ try {
     if (managerSectionNav) {
       managerSectionNav.classList.add("manager-sidebar-nav");
       managerSectionNav.setAttribute("aria-orientation", "vertical");
+      managerSectionNav.setAttribute("role", "tablist");
+      managerSectionNav.setAttribute("aria-label", "Manager workspace");
       const operationsNav = document.querySelector('.tech-sidebar a[href="#all"]')?.closest("nav");
       document.querySelector(".tech-sidebar").insertBefore(managerSectionNav, operationsNav);
     }
@@ -119,13 +126,18 @@ try {
     managerTabs.forEach((tab) => {
       const label = tab.textContent.toLowerCase();
       setSidebarIcon(tab, label.includes("feedback") ? "feedback" : label.includes("report") ? "report" : "operations");
+      const panel = document.querySelector(`[data-manager-panel="${tab.dataset.managerTab}"]`);
+      tab.id ||= `manager-${tab.dataset.managerTab}-tab`;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-controls", panel?.id || `manager-${tab.dataset.managerTab}-panel`);
+      if (panel && !panel.id) panel.id = `manager-${tab.dataset.managerTab}-panel`;
     });
     document.querySelectorAll(".tech-sidebar nav a").forEach((link) => {
       const icon = link.getAttribute("href") === "#staff" ? "report" : link.getAttribute("href") === "#tech" ? "maintenance" : "inbox";
       setSidebarIcon(link, icon);
     });
     managerTabs.forEach((tab, index) => {
-      tab.addEventListener("click", () => selectManagerTab(tab.dataset.managerTab));
+      tab.addEventListener("click", (event) => { event.preventDefault(); selectManagerTab(tab.dataset.managerTab); });
       tab.addEventListener("keydown", (event) => {
         if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
         event.preventDefault();
@@ -134,11 +146,22 @@ try {
         selectManagerTab(managerTabs[nextIndex].dataset.managerTab);
       });
     });
+    const initialManagerTab = managerTabs.find((tab) => tab.getAttribute("aria-selected") === "true") || managerTabs[0];
+    if (initialManagerTab) selectManagerTab(initialManagerTab.dataset.managerTab);
     const initials = user.name?.trim().split(/\s+/).map((part) => part[0]).slice(-2).join("").toUpperCase() || "V";
     document.querySelector(".tech-sidebar-bottom").innerHTML = `<span class="tech-avatar" aria-hidden="true">${esc(initials)}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
+    const topbarThemeToggle = document.querySelector(".theme-toggle");
+    const topbar = topbarThemeToggle?.closest(".topbar") || topbarThemeToggle?.parentElement;
+    let topbarUser = topbar?.querySelector(".workflow-user");
+    if (!topbarUser) {
+      topbarUser = document.createElement("div");
+      topbarUser.className = "workflow-user";
+      topbarThemeToggle?.after(topbarUser);
+    }
+    topbarUser.innerHTML = `<span class="tech-avatar" aria-hidden="true">${esc(initials)}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
     const links = [["/homepage", "Overview"], ["/rentalform", "Rent a car"], ["/rentaldetails", "My reservation"], ["/manager.html", "Manager inbox"], ["/staff.html", "Staff desk"], ["/technician.html", "Technician inbox"]];
     if (user.role === "ADMIN") { try { links.push([await api.getAdminDashboardPath(), "Admin dashboard"]); } catch {} }
-    document.querySelector(".workflow-nav").innerHTML = links.map(([href, label]) => `<a href="${esc(href)}">${esc(label)}</a>`).join("");
+    document.querySelector(".workflow-nav").innerHTML = links.map(([href, label]) => `<a class="${href === "/manager.html" ? "is-active" : ""}" href="${esc(href)}">${esc(label)}</a>`).join("");
     document.querySelector(".mobile-menu").addEventListener("click", () => document.querySelector(".workflow-nav").classList.toggle("is-open"));
     const themeToggle = document.querySelector(".theme-toggle");
     const applyTheme = (dark) => { document.documentElement.dataset.theme = dark ? "dark" : "light"; themeToggle.innerHTML = themeIcon(dark); themeToggle.setAttribute("aria-label", `Switch to ${dark ? "light" : "dark"} theme`); themeToggle.setAttribute("title", `Switch to ${dark ? "light" : "dark"} theme`); };

@@ -138,6 +138,24 @@
   margin-left: 235px;
 }
 .technician-topbar { margin: 0; max-width: none; }
+.workflow-user {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 10px;
+}
+.workflow-user strong,
+.workflow-user small {
+  display: block;
+}
+.workflow-user strong {
+  font-size: 0.78rem;
+}
+.workflow-user small {
+  color: var(--ink-soft);
+  font-size: 0.65rem;
+  margin-top: 3px;
+}
 .tech-header {
   align-items: center;
   border-bottom: 1px solid var(--line);
@@ -499,9 +517,25 @@ html[data-theme="dark"] .tech-mail.selected {
 .workflow-toast { align-items: center; background: var(--teal); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); color: white; display: flex; gap: 18px; justify-content: space-between; max-width: min(520px, calc(100vw - 32px)); padding: 15px 18px; position: fixed; right: 20px; top: 18px; z-index: 1000; }
 .workflow-toast[role="alert"] { background: #8b433a; border-color: #a85a4d; }.workflow-toast button { background: transparent; border: 0; color: inherit; cursor: pointer; font-size: 1.3rem; padding: 2px 5px; }.workflow-toast:focus { outline: 3px solid var(--accent); outline-offset: 3px; }
 
-.technician-topbar .workflow-nav { flex: 1 1 auto; gap: 14px; justify-content: flex-end; min-width: 0; overflow-x: auto; }
-.technician-topbar .workflow-nav a { flex: 0 0 auto; white-space: nowrap; }
-@media (max-width: 720px) { .technician-topbar .workflow-nav { flex-basis: 100%; flex-direction: column; justify-content: start; overflow: visible; } }
+.technician-topbar .workflow-nav {
+  align-items: center;
+  flex: 1 1 420px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: center;
+  overflow: visible;
+}
+.technician-topbar .workflow-nav a {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .technician-topbar .workflow-nav {
+    flex-basis: 100%;
+    flex-direction: column;
+    justify-content: start;
+  }
+}
 
 .manager-workflow-tabs.manager-sidebar-nav {
   align-items: stretch;
@@ -511,6 +545,12 @@ html[data-theme="dark"] .tech-mail.selected {
   grid-template-columns: minmax(0, 1fr);
   margin: 0 0 16px;
   overflow: visible;
+}
+
+@media (max-width: 720px) {
+  .workflow-user > span:last-child {
+    display: none;
+  }
 }
 .tech-sidebar .manager-sidebar-nav .workflow-tab {
   align-items: center;
@@ -536,7 +576,34 @@ html[data-theme="dark"] .tech-mail.selected {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+.tech-sidebar .manager-sidebar-nav + nav {
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  margin-top: 8px;
+  padding-top: 12px;
+}
 @media (max-width: 680px) {
+  body.technician-page .tech-sidebar nav {
+    display: grid;
+    gap: 5px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 15px;
+  }
+  body.technician-page .tech-sidebar nav a {
+    align-items: center;
+    flex: initial;
+    flex-direction: column;
+    gap: 5px;
+    justify-content: center;
+    min-height: 62px;
+    min-width: 0;
+    padding: 8px 4px;
+  }
+  body.technician-page .tech-sidebar nav a span {
+    flex: initial;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
   .manager-workflow-tabs.manager-sidebar-nav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-bottom: 8px;

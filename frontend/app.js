@@ -1,6 +1,7 @@
 import { api } from "/api.js";
 import { startLiveRefresh } from "/liveRefresh.js";
 
+// App state and constants
 const app = document.querySelector("#app");
 const modalRoot = document.querySelector("#modal-root");
 const toastRoot = document.querySelector("#toast-root");
@@ -12,21 +13,7 @@ let carFilterTimer = null;
 let carFilterRequest = 0;
 let accountHistoryRequest = 0;
 
-function renderAdminStats(summary) {
-  return `<div class="stat-card"><span class="eyebrow">Active customers</span><strong>${summary.onlineUsers}<small> / ${summary.totalUsers}</small></strong><span class="stat-caption">online right now</span></div><div class="stat-card"><span class="eyebrow">Fleet in service</span><strong>${summary.totalCars - summary.maintenanceCars}<small> / ${summary.totalCars}</small></strong><span class="stat-caption">${summary.rentedCars} currently rented</span></div><div class="stat-card"><span class="eyebrow">Cars in maintenance</span><strong>${summary.maintenanceCars}</strong><span class="stat-caption">keep an eye on these</span></div><div class="stat-card stat-card-accent"><span class="eyebrow">Administrators</span><strong>${summary.totalAdmins}</strong><span class="stat-caption">with dashboard access</span></div>`;
-}
-
-async function refreshAdminDashboard() {
-  if (document.hidden || !document.querySelector("#admin-panel") || !modalRoot.hidden) return;
-  const currentTab = document.querySelector("[data-admin-tab].is-active")?.dataset.adminTab || "rentals";
-  try {
-    const data = await api.getAdminData();
-    if (!document.querySelector("#admin-panel") || !modalRoot.hidden) return;
-    document.querySelector(".stats-grid").innerHTML = renderAdminStats(data.summary);
-    document.querySelector("#admin-panel").innerHTML = adminPanel(data, currentTab);
-  } catch { /* Keep the last successful dashboard view during temporary network errors. */ }
-}
-
+// Shared icons and navigation
 const icons = {
   arrow:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>',
@@ -60,6 +47,7 @@ const navItems = [
   ["/rentaldetails", "My reservation"],
 ];
 
+// Shared formatting, routing, and theme helpers
 function escapeHtml(value = "") {
   return String(value).replace(
     /[&<>'"]/g,
@@ -135,6 +123,7 @@ function routeTo(path, { scrollToTop = true } = {}) {
   if (scrollToTop) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// Shared page layouts
 function shell(content, activePath = "/homepage") {
   const user = api.getCurrentUser();
   const isAdmin = user?.role === "ADMIN";
@@ -183,6 +172,7 @@ function carTypeOptions(types, selectedType = "ALL") {
     .join("");
 }
 
+// Customer-facing page rendering
 function renderHome() {
   return shell(
     `
@@ -199,6 +189,7 @@ function renderHome() {
   );
 }
 
+// Feedback and account history
 async function renderCustomerFeedback() {
   const user = api.getCurrentUser();
   if (!user) {
@@ -236,20 +227,21 @@ function renderCustomerFeedbackHistory(reports) {
   return reports.map((report) => {
     const replies = (report.replies ?? []).map((reply) => {
       const author = reply.author_role === "USER" ? "You" : `Support · ${escapeHtml(reply.author_name)}`;
-      return `<article class="feedback-reply"><strong>${author}</strong><p>${escapeHtml(reply.message)}</p><small>${escapeHtml(formatDate(reply.created_at, true))}</small></article>`;
+      const direction = reply.author_role === "USER" ? "chat-bubble--outgoing" : "chat-bubble--incoming";
+      return `<article class="feedback-reply chat-bubble ${direction}"><strong>${author}</strong><p>${escapeHtml(reply.message)}</p><small>${escapeHtml(formatDate(reply.created_at, true))}</small></article>`;
     }).join("");
     const resolved = report.status === "Resolved";
     const replyForm = resolved
       ? `<p class="feedback-pending-reply feedback-chat-closed" role="status">This conversation is closed because the report is resolved.</p>`
       : `<form class="feedback-reply-form customer-feedback-reply-form" data-customer-feedback-reply="${escapeHtml(report.id)}"><label>Message support<textarea name="message" rows="3" maxlength="2000" placeholder="Write a message to our support team..." required></textarea></label><button class="button button-small button-outline" type="submit">Send message</button></form>`;
-    const conversation = `<div class="feedback-replies"><strong>Conversation</strong><article class="feedback-reply"><strong>You</strong><p>${escapeHtml(report.message)}</p><small>${escapeHtml(formatDate(report.created_at, true))}</small></article>${replies}</div>`;
+    const conversation = `<div class="feedback-replies chat-transcript" aria-label="Conversation"><strong>Conversation</strong><article class="feedback-reply chat-bubble chat-bubble--outgoing"><strong>You</strong><p>${escapeHtml(report.message)}</p><small>${escapeHtml(formatDate(report.created_at, true))}</small></article>${replies}</div>`;
     return `<article class="feedback-history-card"><div><span class="feedback-category">${escapeHtml(report.category)}</span><span class="feedback-status feedback-status-${escapeHtml(report.status.toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(report.status)}</span></div>${conversation}${replyForm}</article>`;
   }).join("") || "<p class='feedback-empty'>Your submitted reports will appear here.</p>";
 }
 
 function renderAccountRentalHistory(rentals) {
   if (!rentals.length) return "<p class='account-history-empty'>No reservations have been made yet.</p>";
-  return rentals.map((rental) => `<article class="account-history-card"><div class="account-history-card-head"><strong>${escapeHtml(rental.id)}</strong><span class="status-pill status-${escapeHtml(rental.status.toLowerCase())}">${escapeHtml(rental.status)}</span></div><p>${escapeHtml(rental.carModel || rental.carId)}</p><small>${escapeHtml(formatDate(rental.start, true))} – ${escapeHtml(formatDate(rental.end, true))}</small><small>${escapeHtml(rental.transactionId)} · ${formatMoney(rental.total)}</small></article>`).join("");
+  return rentals.map((rental) => `<details class="account-history-card account-rental-history-card"><summary><div class="account-history-card-head"><strong>${escapeHtml(rental.id)}</strong><span class="status-pill status-${escapeHtml(rental.status.toLowerCase())}">${escapeHtml(rental.status)}</span></div><p>${escapeHtml(rental.carModel || rental.carId)}</p><small>${escapeHtml(formatDate(rental.start, true))} – ${escapeHtml(formatDate(rental.end, true))}</small><span class="account-history-expand-label">View reservation details</span></summary><dl class="account-rental-details"><div><dt>Vehicle</dt><dd>${escapeHtml(rental.carModel || rental.carId)} · ${escapeHtml(rental.carId)}</dd></div><div><dt>Pickup</dt><dd>${escapeHtml(formatDate(rental.start, true))}${rental.pickupArea ? ` · ${escapeHtml(rental.pickupArea)}` : ""}</dd></div><div><dt>Return</dt><dd>${escapeHtml(formatDate(rental.end, true))}${rental.returnArea ? ` · ${escapeHtml(rental.returnArea)}` : ""}</dd></div><div><dt>Transaction</dt><dd>${escapeHtml(rental.transactionId || "Not available")}</dd></div><div><dt>Payment</dt><dd>${escapeHtml(rental.paymentMethod || "Not available")}${rental.paymentTiming ? ` · ${escapeHtml(rental.paymentTiming)}` : ""}</dd></div><div><dt>Total</dt><dd>${formatMoney(rental.total)}</dd></div><div><dt>Driver</dt><dd>${escapeHtml(rental.fullName || "Not available")}${rental.driverClass ? ` · ${escapeHtml(rental.driverClass)}` : ""}</dd></div><div><dt>Driver license</dt><dd>${escapeHtml(rental.driverLicenseId || "Not available")}</dd></div></dl></details>`).join("");
 }
 
 function renderAccountFeedbackHistory(reports) {
@@ -309,6 +301,7 @@ function fleetCard(name, details, price, accent, carId) {
   return `<article class="fleet-card"><div class="fleet-card-top"><span class="status-pill status-available">Available</span><button class="icon-button mini" data-action="open-car" data-car-id="${carId}" aria-label="View ${escapeHtml(name)}">${icons.arrow}</button></div><div class="car-illustration car-${accent}"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div><div class="fleet-info"><div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(details)}</p></div><strong>${price}<small>/ day</small></strong></div></article>`;
 }
 
+// Authentication and rental page rendering
 function renderLogin() {
   return authShell(
     `<div class="auth-form-wrap"><span class="eyebrow">Welcome back</span><h2>Log in to your<br /><em>next good trip.</em></h2><p class="auth-intro">Access your reservations, payments, and saved details.</p><form id="login-form" class="stack-form"><label>Email address<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></label><label>Password<div class="password-field"><input type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required /><button type="button" data-action="toggle-password" aria-label="Show password">Show</button></div></label><div class="form-meta"><label class="checkbox-label"><input type="checkbox" name="remember" checked /> <span>Keep me signed in</span></label><a href="/registration" data-route="/registration">Create an account</a></div><button class="button button-dark button-full" type="submit">Log in ${icons.arrow}</button></form><div class="demo-hint"><strong>Demo access</strong><span>Admin: admin@velora.test / admin1234</span><span>Customer: demo@velora.test / user1234</span></div></div>`,
@@ -321,6 +314,7 @@ function renderRegistration() {
   );
 }
 
+// Booking form and payment pages
 function renderRentalForm() {
   const user = api.getCurrentUser();
   if (!user)
@@ -375,6 +369,7 @@ function renderPayment() {
   );
 }
 
+// Reservation details and saved rental state
 async function renderRentalDetails() {
   const user = api.getCurrentUser();
   if (!user)
@@ -406,6 +401,7 @@ async function renderRentalDetails() {
   );
 }
 
+// Rental draft persistence and validation
 function getCachedRental() {
   try {
     const raw = localStorage.getItem("velora-latest-rental");
@@ -637,6 +633,7 @@ function setupRentalFormValidation(form) {
     });
 }
 
+// Fleet and administration views
 function renderCars() {
   const data = window.__carData || {
     cars: [],
@@ -648,7 +645,7 @@ function renderCars() {
   };
   const cars = data.cars;
   return shell(
-    `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">The Velora fleet</span><h1>Find your<br /><em>right kind of ride.</em></h1><p>Every car is staged, inspected, and ready for its next chapter.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap fleet-page"><div class="fleet-toolbar"><div class="availability-legend"><span>Availability</span><span><i class="legend-dot dot-available"></i>Available</span><span><i class="legend-dot dot-rented"></i>Rented</span><span><i class="legend-dot dot-maintenance"></i>Maintenance</span></div><div class="fleet-filters"><label class="search-control">${icons.search}<input id="car-search" class="car-filter" value="${escapeHtml(data.search)}" placeholder="Search model or plate" /></label><select class="car-filter" id="car-type" aria-label="Filter by car type"><option value="ALL">All car types</option>${carTypeOptions(data.types || cars.map((car) => car.type), data.type)}</select><select class="car-filter" id="car-status" aria-label="Filter by availability"><option value="ALL" ${data.status === "ALL" ? "selected" : ""}>All statuses</option><option value="AVAILABLE" ${data.status === "AVAILABLE" ? "selected" : ""}>Available</option><option value="RENTED" ${data.status === "RENTED" ? "selected" : ""}>Rented</option><option value="MAINTENANCE" ${data.status === "MAINTENANCE" ? "selected" : ""}>Maintenance</option></select></div></div><div class="car-table-wrap"><table class="data-table car-table"><thead><tr><th>Car</th><th>Details</th><th>Parking area</th><th>Daily rate</th><th>Availability</th><th></th></tr></thead><tbody>${cars.length ? cars.map(carRow).join("") : `<tr><td colspan="6" class="table-empty">No cars match this search.</td></tr>`}</tbody></table></div></section>`,
+    `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">The Velora fleet</span><h1>Find your<br /><em>right kind of ride.</em></h1><p>Every car is staged, inspected, and ready for its next chapter.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap fleet-page"><a class="button button-outline" href="/homepage" data-route="/homepage">← Back to homepage</a><div class="fleet-toolbar"><div class="availability-legend"><span>Availability</span><span><i class="legend-dot dot-available"></i>Available</span><span><i class="legend-dot dot-rented"></i>Rented</span><span><i class="legend-dot dot-maintenance"></i>Maintenance</span></div><div class="fleet-filters"><label class="search-control">${icons.search}<input id="car-search" class="car-filter" value="${escapeHtml(data.search)}" placeholder="Search model or plate" /></label><select class="car-filter" id="car-type" aria-label="Filter by car type"><option value="ALL">All car types</option>${carTypeOptions(data.types || cars.map((car) => car.type), data.type)}</select><select class="car-filter" id="car-status" aria-label="Filter by availability"><option value="ALL" ${data.status === "ALL" ? "selected" : ""}>All statuses</option><option value="AVAILABLE" ${data.status === "AVAILABLE" ? "selected" : ""}>Available</option><option value="RENTED" ${data.status === "RENTED" ? "selected" : ""}>Rented</option><option value="MAINTENANCE" ${data.status === "MAINTENANCE" ? "selected" : ""}>Maintenance</option></select></div></div><div class="car-table-wrap"><table class="data-table car-table"><thead><tr><th>Car</th><th>Details</th><th>Parking area</th><th>Daily rate</th><th>Availability</th><th></th></tr></thead><tbody>${cars.length ? cars.map(carRow).join("") : `<tr><td colspan="6" class="table-empty">No cars match this search.</td></tr>`}</tbody></table></div></section>`,
     "/cardetails",
   );
 }
@@ -660,6 +657,7 @@ function carRow(car) {
   return `<tr><td><div class="table-car"><span class="table-car-icon car-${car.accent}">${icons.car}</span><span><strong>${escapeHtml(car.model)}</strong><small>${escapeHtml(car.id)} · ${escapeHtml(car.plate)}</small></span></div></td><td>${escapeHtml(car.type)}<small class="table-subtext">${escapeHtml(car.seats)} seats · ${escapeHtml(car.transmission)}</small></td><td>Parking ${escapeHtml(car.area)}</td><td>${formatMoney(car.rate)}<small class="table-subtext">per day</small></td><td><span class="status-pill status-${statusClass}">${statusLabel}</span></td><td><button class="button button-small button-outline" ${!available ? "disabled" : ""} data-action="choose-car" data-car-id="${car.id}">${available ? "Reserve" : statusLabel}</button></td></tr>`;
 }
 
+// Admin dashboard
 async function renderAdmin() {
   const user = api.getCurrentUser();
   if (!user)
@@ -675,7 +673,7 @@ async function renderAdmin() {
     );
   try {
     const data = await api.getAdminData();
-  return shell(
+    return shell(
       `<section class="page-hero section-wrap compact-page-hero admin-hero"><div><span class="eyebrow">Operations centre</span><h1>Good morning,<br /><em>${escapeHtml(user.name)}.</em></h1><p>A quick read on users, cars, reservations, and payments.</p></div><div class="admin-date"><span>Today</span><strong>${formatDate(new Date())}</strong></div></section><section class="section-wrap admin-page"><div class="stats-grid">${renderAdminStats(data.summary)}</div><div class="admin-tabs"><button class="admin-tab is-active" data-admin-tab="rentals">Rental management</button><button class="admin-tab" data-admin-tab="accounts">Account management</button><button class="admin-tab" data-admin-tab="fleet">Fleet</button><button class="admin-tab" data-admin-tab="transactions">Transactions</button></div><div id="admin-panel">${adminPanel(data, "rentals")}</div></section>`,
       "/admindashboard",
     );
@@ -697,6 +695,22 @@ function adminPanel(data, tab) {
   return `<div class="admin-panel-head"><div><span class="eyebrow">Reservations</span><h2>Rental management</h2></div><span class="table-count">${data.rentals.length} bookings</span></div><div class="car-table-wrap"><table class="data-table"><thead><tr><th>Rental</th><th>Customer</th><th>Vehicle</th><th>Rental window</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead><tbody>${data.rentals.map((rental) => `<tr><td><strong>${escapeHtml(rental.id)}</strong><button class="table-subtext transaction-link" data-action="view-transaction" data-transaction-id="${escapeHtml(rental.transactionId)}">Transaction ${escapeHtml(rental.transactionId)}</button></td><td>${escapeHtml(rental.userName)}</td><td>${escapeHtml(rental.carModel)}<small class="table-subtext">${escapeHtml(rental.carId)}</small></td><td>${formatDate(rental.start)} – ${formatDate(rental.end)}</td><td>${formatMoney(rental.total)}<small class="table-subtext">${escapeHtml(rental.paymentMethod)}</small></td><td><span class="status-pill status-${rental.status.toLowerCase()}">${escapeHtml(rental.status)}</span></td><td>${rental.status === "Confirmed" ? `<button class="button button-small button-outline" data-action="edit-admin-rental" data-rental-id="${escapeHtml(rental.id)}" data-car-id="${escapeHtml(rental.carId)}" data-start="${escapeHtml(rental.start)}" data-end="${escapeHtml(rental.end)}">Edit</button> <button class="button button-small button-danger-outline" data-action="cancel-admin-rental" data-rental-id="${escapeHtml(rental.id)}">Cancel</button>` : "—"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
+function renderAdminStats(summary) {
+  return `<div class="stat-card"><span class="eyebrow">Active customers</span><strong>${summary.onlineUsers}<small> / ${summary.totalUsers}</small></strong><span class="stat-caption">online right now</span></div><div class="stat-card"><span class="eyebrow">Fleet in service</span><strong>${summary.totalCars - summary.maintenanceCars}<small> / ${summary.totalCars}</small></strong><span class="stat-caption">${summary.rentedCars} currently rented</span></div><div class="stat-card"><span class="eyebrow">Cars in maintenance</span><strong>${summary.maintenanceCars}</strong><span class="stat-caption">keep an eye on these</span></div><div class="stat-card stat-card-accent"><span class="eyebrow">Administrators</span><strong>${summary.totalAdmins}</strong><span class="stat-caption">with dashboard access</span></div>`;
+}
+
+async function refreshAdminDashboard() {
+  if (document.hidden || !document.querySelector("#admin-panel") || !modalRoot.hidden) return;
+  const currentTab = document.querySelector("[data-admin-tab].is-active")?.dataset.adminTab || "rentals";
+  try {
+    const data = await api.getAdminData();
+    if (!document.querySelector("#admin-panel") || !modalRoot.hidden) return;
+    document.querySelector(".stats-grid").innerHTML = renderAdminStats(data.summary);
+    document.querySelector("#admin-panel").innerHTML = adminPanel(data, currentTab);
+  } catch { /* Keep the last successful dashboard view during temporary network errors. */ }
+}
+
+// Modal and feature actions
 function authRequired(title, message, backRoute = "/login") {
   return authShell(
     `<div class="auth-form-wrap auth-required"><div class="empty-icon">${icons.user}</div><span class="eyebrow">Sign in required</span><h2>${escapeHtml(title)}</h2><p class="auth-intro">${escapeHtml(message)}</p><a class="button button-dark button-full" href="${backRoute === "/login" ? "/login" : backRoute}" data-route="${backRoute}">Continue to log in ${icons.arrow}</a></div>`,
@@ -718,7 +732,10 @@ async function saveAdminCarForm(form) {
   const errorBox = form.querySelector("#admin-car-error");
   const submit = form.querySelector("[type='submit']");
   const setError = (message) => {
-    if (errorBox) { errorBox.textContent = message; errorBox.hidden = false; }
+    if (errorBox) {
+      errorBox.textContent = message;
+      errorBox.hidden = false;
+    }
     showToast(message, "error");
   };
   if (!form.reportValidity()) return setError("Check the required car fields and values.");
@@ -727,7 +744,10 @@ async function saveAdminCarForm(form) {
   delete values.id;
   values.rate = Number(values.rate);
   values.seats = Number(values.seats);
-  if (submit) { submit.disabled = true; submit.textContent = "Saving..."; }
+  if (submit) {
+    submit.disabled = true;
+    submit.textContent = "Saving...";
+  }
   try {
     if (form.dataset.editing === "true") await api.updateAdminCar(carId, values);
     else await api.createAdminCar({ id: carId, ...values });
@@ -737,7 +757,10 @@ async function saveAdminCarForm(form) {
     const panel = document.querySelector("#admin-panel");
     if (panel) panel.innerHTML = adminPanel(data, "fleet");
   } catch (error) {
-    if (submit) { submit.disabled = false; submit.textContent = form.dataset.editing === "true" ? "Save car" : "Add car"; }
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = form.dataset.editing === "true" ? "Save car" : "Add car";
+    }
     setError(error.message || "The car could not be saved.");
   }
 }
@@ -761,6 +784,7 @@ async function openCar(carId) {
   );
 }
 
+// Form submissions
 function handleForm(form) {
   if (form.id === "quick-search-form") {
     const area = form.area.value;
@@ -838,6 +862,7 @@ function handleForm(form) {
   }
 }
 
+// Delegated browser events
 function bindGlobalEvents() {
   document.addEventListener("click", async (event) => {
     const routeLink = event.target.closest("[data-route]");
@@ -1163,6 +1188,17 @@ function bindGlobalEvents() {
       }
     }
   });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    const textarea = event.target.closest?.("form[data-customer-feedback-reply] textarea");
+    if (!textarea) return;
+    event.preventDefault();
+    const form = textarea.form;
+    const submit = form.querySelector("[type='submit']");
+    if (!submit || submit.disabled) return;
+    if (typeof form.requestSubmit === "function") form.requestSubmit(submit);
+    else submit.click();
+  });
   document.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (event.target.id === "customer-feedback-form") {
@@ -1381,10 +1417,6 @@ function bindGlobalEvents() {
   window.addEventListener("popstate", render);
 }
 
-function renderCarsIntoApp() {
-  app.innerHTML = renderCars();
-}
-
 function refreshCarFilters(debounce = false) {
   window.clearTimeout(carFilterTimer);
   const requestId = ++carFilterRequest;
@@ -1429,6 +1461,7 @@ function renderReservationRoadmapLocations(rental) {
     });
 }
 
+// App rendering and route lifecycle
 async function render() {
   if (adminRefreshTimer) { window.clearInterval(adminRefreshTimer); adminRefreshTimer = null; }
   if (feedbackRefreshStop) { feedbackRefreshStop(); feedbackRefreshStop = null; }
