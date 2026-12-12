@@ -1,5 +1,4 @@
-const API_HOST = window.location.hostname || "localhost";
-const API_BASE_URL = (window.__VELORA_API_BASE__ || `http://${API_HOST}:4000/api`).replace(/\/$/, "");
+const API_BASE_URL = (window.__VELORA_API_BASE__ || `${window.location.origin}/api`).replace(/\/$/, "");
 let currentUser = null;
 let sessionLoaded = false;
 let sessionRequest;

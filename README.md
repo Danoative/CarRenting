@@ -23,7 +23,7 @@ To seed demo accounts:
 1. Install backend dependencies: `npm install --prefix backend`.
 2. Run the account seed: `npm --prefix backend run seed:demo-users`.
 
-The seed script uses `DEMO_PASSWORD` from `backend/.env`, or `123456` if it is unset. The current `DEMO_ADMIN_PASSWORD` and `DEMO_USER_PASSWORD` entries are not read by the seed script. Existing accounts are skipped and their passwords are not changed.
+By default, the seed script creates the Admin with `admin1234`, the Customer with `user1234`, and Manager, Staff, and Technician accounts with `demo1234`. Set `DEMO_ADMIN_PASSWORD`, `DEMO_USER_PASSWORD`, or `DEMO_PASSWORD` in `backend/.env` to override those defaults. Existing accounts are skipped and their passwords are not changed.
 
 | Role | Email |
 | --- | --- |
@@ -37,16 +37,22 @@ These credentials are for local demos only.
 
 ## Run the app
 
-Start the frontend from the project root:
+Install the backend dependencies, then start the combined frontend and API server from the project root:
 
 ```sh
-npm run dev
+npm install --prefix backend
+npm start
 ```
 
-Open `http://localhost:5173`. To start the backend in another terminal, first configure `backend/.env`, then run:
+Open `http://localhost:5173`. The frontend and API are served from the same origin; API routes use `/api`. Configure the local database connection in `backend/.env` before using database-backed features.
 
-```sh
-npm --prefix backend run dev
-```
+## Deploy on Render
 
-The backend listens on `http://localhost:4000`. The frontend can be run without installing dependencies; see [BACKEND_GUIDE.md](./BACKEND_GUIDE.md) for backend details.
+Create one **Web Service** for this repository. Leave the root directory blank (the repository root), use `npm install --prefix backend` as the build command, and `npm start` as the start command. Set these environment variables in Render:
+
+- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`: use the connection values from TiDB.
+- `DB_SSL=true`
+- `NODE_ENV=production`
+- `CLIENT_ORIGINS`: the exact public origin Render assigns to this Web Service, such as `https://your-service.onrender.com`.
+
+Do not set `PORT`; Render provides it. The frontend calls `/api` on the same origin, so no separate frontend service or `VELORA_API_BASE_URL` is needed. After deployment, check `https://your-service.onrender.com/api/health`; this confirms the API process responds but does not verify its database connection. See [BACKEND_GUIDE.md](./BACKEND_GUIDE.md) for backend details.

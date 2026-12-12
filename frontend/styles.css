@@ -2364,6 +2364,60 @@ select:focus {
   font-size: 0.58rem;
   padding: 4px 7px;
 }
+.account-rental-history-card > summary {
+  cursor: pointer;
+  display: grid;
+  gap: 5px;
+  list-style: none;
+}
+.account-rental-history-card > summary::-webkit-details-marker {
+  display: none;
+}
+.account-rental-history-card > summary:focus-visible {
+  border-radius: 6px;
+  outline: 3px solid var(--accent-deep);
+  outline-offset: 3px;
+}
+.account-history-expand-label {
+  color: var(--accent-deep);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+.account-history-expand-label::after {
+  content: "";
+}
+.account-rental-history-card[open] .account-history-expand-label {
+  font-size: 0;
+}
+.account-rental-history-card[open] .account-history-expand-label::after {
+  content: "Hide reservation details";
+  font-size: 0.65rem;
+}
+.account-rental-details {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 11px 0 0;
+  padding-top: 11px;
+}
+.account-rental-details > div {
+  min-width: 0;
+}
+.account-rental-details dt {
+  color: var(--ink-soft);
+  font-size: 0.59rem;
+}
+.account-rental-details dd {
+  font-size: 0.65rem;
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .account-rental-details {
+    grid-template-columns: 1fr;
+  }
+}
 .account-history-reply {
   border-top: 1px solid var(--line);
   margin-top: 8px !important;
@@ -2916,11 +2970,21 @@ html[data-theme="dark"] .workflow-toast { color: #fff; }
 }
 .feedback-replies,
 .staff-report-replies {
-  border-left: 2px solid var(--sage);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
   display: grid;
-  gap: 9px;
+  gap: 12px;
   margin: 14px 0;
-  padding-left: 13px;
+  padding: 14px;
+}
+.chat-transcript > strong {
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  padding-bottom: 9px;
+  text-transform: uppercase;
 }
 .staff-report-actions {
   display: flex;
@@ -2929,10 +2993,25 @@ html[data-theme="dark"] .workflow-toast { color: #fff; }
 }
 .feedback-reply,
 .staff-report-reply {
-  background: var(--paper);
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px;
+  border-radius: 15px 15px 15px 5px;
+  justify-self: start;
+  max-width: min(88%, 38rem);
+  min-width: min(180px, 100%);
+  padding: 11px 14px;
+  width: fit-content;
+}
+.feedback-reply.chat-bubble--outgoing,
+.staff-report-reply.chat-bubble--outgoing {
+  background: var(--sage);
+  border-color: transparent;
+  border-radius: 15px 15px 5px 15px;
+  justify-self: end;
+}
+.feedback-reply.chat-bubble--incoming,
+.staff-report-reply.chat-bubble--incoming {
+  justify-self: start;
 }
 .feedback-reply strong,
 .staff-report-reply strong {
@@ -2940,7 +3019,8 @@ html[data-theme="dark"] .workflow-toast { color: #fff; }
 }
 .feedback-reply p,
 .staff-report-reply p {
-  margin: 7px 0;
+  line-height: 1.55;
+  margin: 6px 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -2950,6 +3030,10 @@ html[data-theme="dark"] .workflow-toast { color: #fff; }
   color: var(--ink-soft);
   display: block;
   font-size: 0.68rem;
+}
+.feedback-reply small,
+.staff-report-reply small {
+  text-align: right;
 }
 .feedback-reply-form,
 .staff-report-form,
@@ -2991,6 +3075,7 @@ html[data-theme="dark"] .workflow-toast { color: #fff; }
 .staff-report-form > button,
 .staff-report-reply-form > button {
   justify-self: start;
+  min-height: 44px;
 }
 .feedback-pending-reply {
   color: var(--ink-soft);
@@ -3046,6 +3131,22 @@ html[data-theme="dark"] .workflow-toast { color: #fff; }
   margin: 22px 4vw 40px;
   max-width: none;
 }
+@media (max-width: 520px) {
+  .feedback-reply,
+  .staff-report-reply {
+    max-width: 96%;
+  }
+  .feedback-reply-form > button,
+  .staff-report-reply-form > button {
+    justify-self: stretch;
+    min-height: 48px;
+    width: 100%;
+  }
+  .feedback-replies,
+  .staff-report-replies {
+    padding: 10px;
+  }
+}
 html[data-theme="dark"] .feedback-form-panel select,
 html[data-theme="dark"] .feedback-form-panel textarea,
 html[data-theme="dark"] .customer-feedback-actions select,
@@ -3054,6 +3155,90 @@ html[data-theme="dark"] .staff-report-form textarea,
 html[data-theme="dark"] .staff-report-form select,
 html[data-theme="dark"] .staff-report-reply-form textarea {
   background: var(--paper-deep);
+}
+html[data-theme="light"] .admin-hero,
+html[data-theme="light"] .admin-page {
+  color: #183637;
+}
+html[data-theme="light"] .admin-hero p,
+html[data-theme="light"] .admin-page .table-subtext,
+html[data-theme="light"] .admin-page .table-count,
+html[data-theme="light"] .admin-page .admin-date span {
+  color: #526d6c;
+}
+html[data-theme="light"] .admin-hero h1 em {
+  color: #a95f32;
+}
+html[data-theme="light"] .admin-page .button-danger-outline {
+  background: #f8e9e5;
+  border-color: #c47768;
+  color: #873d32;
+}
+html[data-theme="light"] .admin-page .button-danger-outline:hover {
+  background: #f2d8d2;
+  border-color: #a95b4c;
+}
+html[data-theme="light"] .admin-page .role-user {
+  background: #e2f2e7;
+  color: #245435;
+}
+html[data-theme="light"] .admin-page .role-admin {
+  background: #e2f1f8;
+  color: #1d4b68;
+}
+html[data-theme="light"] .admin-page .role-manager {
+  background: #f8edcf;
+  color: #6d4a0f;
+}
+html[data-theme="light"] .admin-page .role-staff {
+  background: #eee6f6;
+  color: #4b356b;
+}
+html[data-theme="light"] .admin-page .role-technician {
+  background: #f7e4e3;
+  color: #743638;
+}
+html[data-theme="dark"] .admin-hero,
+html[data-theme="dark"] .admin-page {
+  color: #edf4eb;
+}
+html[data-theme="dark"] .admin-hero p,
+html[data-theme="dark"] .admin-page .table-subtext,
+html[data-theme="dark"] .admin-page .table-count,
+html[data-theme="dark"] .admin-page .admin-date span {
+  color: #b6cbc6;
+}
+html[data-theme="dark"] .admin-hero h1 em {
+  color: #f3c18d;
+}
+html[data-theme="dark"] .admin-page .button-danger-outline {
+  background: #402522;
+  border-color: #b86259;
+  color: #ffc4b9;
+}
+html[data-theme="dark"] .admin-page .button-danger-outline:hover {
+  background: #582e29;
+  border-color: #dc8172;
+}
+html[data-theme="dark"] .admin-page .role-user {
+  background: #264936;
+  color: #b8f1c8;
+}
+html[data-theme="dark"] .admin-page .role-admin {
+  background: #24485e;
+  color: #bde8ff;
+}
+html[data-theme="dark"] .admin-page .role-manager {
+  background: #584321;
+  color: #ffe2a8;
+}
+html[data-theme="dark"] .admin-page .role-staff {
+  background: #4c3b64;
+  color: #e3d2ff;
+}
+html[data-theme="dark"] .admin-page .role-technician {
+  background: #5a3739;
+  color: #ffcece;
 }
 @media (max-width: 760px) {
   .feedback-page-grid {

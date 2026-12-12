@@ -11,6 +11,9 @@ const pool = mysql.createPool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   timezone: "Z",
+  ssl: process.env.DB_SSL === "true"
+    ? { minVersion: "TLSv1.2", rejectUnauthorized: true }
+    : undefined,
   // Needed by MySQL's caching_sha2_password authentication when TLS is not
   // configured (common for local development). Use TLS for remote databases.
   // The server's public key is used only to encrypt the password exchange.

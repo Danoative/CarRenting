@@ -18,10 +18,10 @@
         ><span class="brand-mark">V</span
         ><span><strong>velora</strong><small>TECHNICIAN</small></span></a
       >
-      <nav>
-        <a class="active" href="#inbox">▤ <span>Inbox</span><b>0</b></a
-        ><a href="#in-progress">◷ <span>In progress</span><b>0</b></a
-        ><a href="#completed">✓ <span>Completed</span></a>
+      <nav role="tablist" aria-label="Technician workspace" aria-orientation="vertical">
+        <a class="active" id="technician-inbox-tab" href="#technician-reports-panel" role="tab" aria-selected="true" aria-controls="technician-reports-panel" data-technician-tab="Inbox"><span>Inbox</span><b>0</b></a
+        ><a id="technician-progress-tab" href="#technician-reports-panel" role="tab" aria-selected="false" aria-controls="technician-reports-panel" data-technician-tab="In progress" tabindex="-1"><span>In progress</span><b>0</b></a
+        ><a id="technician-completed-tab" href="#technician-reports-panel" role="tab" aria-selected="false" aria-controls="technician-reports-panel" data-technician-tab="Completed" tabindex="-1"><span>Completed</span></a>
       </nav>
       <div class="tech-sidebar-bottom">
         <span class="tech-avatar">DK</span
@@ -35,6 +35,7 @@
         <button class="mobile-menu" type="button" aria-label="Toggle navigation">☰</button>
         <nav class="main-nav workflow-nav" aria-label="Main navigation"></nav>
         <button class="icon-button theme-toggle" type="button" aria-label="Switch to dark theme"></button>
+        <div class="workflow-user" aria-label="Signed-in user"></div>
       </header>
       <header class="tech-header">
         <div>
@@ -45,7 +46,7 @@
         <button class="icon-button" aria-label="Notifications">♧</button>
       </header>
       <div class="tech-content">
-        <section class="tech-inbox">
+        <section class="tech-inbox" id="technician-reports-panel" role="tabpanel" aria-labelledby="technician-inbox-tab">
           <div class="tech-inbox-head">
             <div>
               <h2>Reports</h2>

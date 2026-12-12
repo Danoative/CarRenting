@@ -1,5 +1,6 @@
 import { api } from "/api.js";
 import { startLiveRefresh } from "/liveRefresh.js";
+import { setSidebarIcon } from "/sidebar.js";
 
 const allowed = ["TECHNICIAN", "ADMIN", "MANAGER"];
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -129,17 +130,35 @@ try {
     document.querySelector(".tech-sidebar-bottom").innerHTML = `<span class="tech-avatar" aria-hidden="true">${esc(initials)}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
     const selector = document.querySelector(".tech-inbox-head select");
     selector.addEventListener("change", () => { filter = selector.value; selected = filtered()[0] || null; renderList(); renderDetails(); });
-    document.querySelectorAll(".tech-sidebar nav a").forEach((link, index) => {
-      const views = ["Inbox", "In progress", "Completed"];
-      link.addEventListener("click", (event) => {
+    const technicianTabs = [...document.querySelectorAll("[data-technician-tab]")];
+    technicianTabs.forEach((tab, index) => {
+      const tabName = tab.dataset.technicianTab;
+      setSidebarIcon(tab, tabName === "Inbox" ? "inbox" : tabName === "In progress" ? "maintenance" : "report");
+      tab.addEventListener("click", (event) => {
         event.preventDefault();
-        mailboxView = views[index];
-        document.querySelectorAll(".tech-sidebar nav a").forEach((item) => item.classList.remove("active"));
-        link.classList.add("active");
+        mailboxView = tabName;
+        technicianTabs.forEach((item) => {
+          const isSelected = item === tab;
+          item.classList.toggle("active", isSelected);
+          item.setAttribute("aria-selected", String(isSelected));
+          item.tabIndex = isSelected ? 0 : -1;
+        });
+        document.querySelector("#technician-reports-panel").setAttribute("aria-labelledby", tab.id);
         selected = filtered()[0] || null;
         renderList(); renderDetails();
       });
+      tab.addEventListener("keydown", (event) => {
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? technicianTabs.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + technicianTabs.length) % technicianTabs.length;
+        technicianTabs[nextIndex].focus();
+        technicianTabs[nextIndex].click();
+      });
     });
+    const topbarUser = document.querySelector(".workflow-user");
+    if (topbarUser) {
+      topbarUser.innerHTML = `<span class="tech-avatar" aria-hidden="true">${esc(initials)}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
+    }
     await load();
     startLiveRefresh(load);
   }

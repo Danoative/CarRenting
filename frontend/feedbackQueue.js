@@ -10,14 +10,16 @@ export function renderFeedbackQueue(reports) {
   return reports.map((report) => {
     const replies = (report.replies ?? []).map((reply) => {
       const role = { USER: "Customer", STAFF: "Staff", MANAGER: "Manager", ADMIN: "Admin" }[reply.author_role] || "Velora team";
-      return `<article class="feedback-reply"><strong>${role} · ${escapeHtml(reply.author_name)}</strong><p>${escapeHtml(reply.message)}</p><small>${escapeHtml(displayDate(reply.created_at))}</small></article>`;
+      const direction = reply.author_role === "USER" ? "chat-bubble--incoming" : "chat-bubble--outgoing";
+      return `<article class="feedback-reply chat-bubble ${direction}"><strong>${role} · ${escapeHtml(reply.author_name)}</strong><p>${escapeHtml(reply.message)}</p><small>${escapeHtml(displayDate(reply.created_at))}</small></article>`;
     }).join("");
     const resolved = report.status === "Resolved";
     const nextStatus = report.status === "Resolved" ? "Open" : "Resolved";
     const statusAction = report.status === "Resolved" ? "Reopen report" : "Mark resolved";
     const replyForm = resolved ? "" : `<form class="feedback-reply-form" data-feedback-reply="${escapeHtml(report.id)}"><label>Reply to customer<textarea name="message" rows="3" maxlength="2000" placeholder="Write a helpful response..." required></textarea></label><button class="button button-small button-outline" type="submit">Send reply</button></form>`;
     const closedNotice = resolved ? `<p class="feedback-pending-reply feedback-chat-closed" role="status">Conversation closed. Reopen the report to reply again.</p>` : "";
-    return `<article class="customer-feedback-card"><div class="customer-feedback-meta"><div><span class="feedback-category">${escapeHtml(report.category)}</span><strong>${escapeHtml(report.user_name)}</strong><small>${escapeHtml(report.user_email)} · ${escapeHtml(displayDate(report.created_at))}</small></div><span class="feedback-status feedback-status-${escapeHtml(report.status.toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(report.status)}</span></div><p>${escapeHtml(report.message)}</p>${replies ? `<div class="feedback-replies"><strong>Replies</strong>${replies}</div>` : ""}${replyForm}${closedNotice}<div class="customer-feedback-actions"><label>Update status<select data-feedback-status>${statuses.map((status) => `<option ${status === report.status ? "selected" : ""}>${status}</option>`).join("")}</select></label><button class="button button-small button-outline" type="button" data-feedback-update="${escapeHtml(report.id)}">Save status</button><button class="button button-small button-outline" type="button" data-feedback-close="${escapeHtml(report.id)}" data-next-status="${nextStatus}">${statusAction}</button></div></article>`;
+    const conversation = `<div class="feedback-replies chat-transcript" aria-label="Conversation"><strong>Conversation</strong><article class="feedback-reply chat-bubble chat-bubble--incoming"><strong>Customer · ${escapeHtml(report.user_name)}</strong><p>${escapeHtml(report.message)}</p><small>${escapeHtml(displayDate(report.created_at))}</small></article>${replies}</div>`;
+    return `<article class="customer-feedback-card"><div class="customer-feedback-meta"><div><span class="feedback-category">${escapeHtml(report.category)}</span><strong>${escapeHtml(report.user_name)}</strong><small>${escapeHtml(report.user_email)} · ${escapeHtml(displayDate(report.created_at))}</small></div><span class="feedback-status feedback-status-${escapeHtml(report.status.toLowerCase().replace(/[^a-z]+/g, "-"))}">${escapeHtml(report.status)}</span></div>${conversation}${replyForm}${closedNotice}<div class="customer-feedback-actions"><label>Update status<select data-feedback-status>${statuses.map((status) => `<option ${status === report.status ? "selected" : ""}>${status}</option>`).join("")}</select></label><button class="button button-small button-outline" type="button" data-feedback-update="${escapeHtml(report.id)}">Save status</button><button class="button button-small button-outline" type="button" data-feedback-close="${escapeHtml(report.id)}" data-next-status="${nextStatus}">${statusAction}</button></div></article>`;
   }).join("") || "<p class='feedback-empty'>No customer reports yet.</p>";
 }
 
@@ -34,6 +36,18 @@ export function bindFeedbackQueue(onUpdate, onReply) {
     } finally {
       if (button.isConnected) button.disabled = false;
     }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    const textarea = event.target.closest?.("form[data-feedback-reply] textarea");
+    if (!textarea) return;
+    event.preventDefault();
+    const form = textarea.form;
+    const button = form.querySelector("[type='submit']");
+    if (!button || button.disabled) return;
+    if (typeof form.requestSubmit === "function") form.requestSubmit(button);
+    else button.click();
   });
 
   document.addEventListener("submit", async (event) => {

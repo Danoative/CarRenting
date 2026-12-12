@@ -70,6 +70,13 @@ async function register(request, response) {
   const cleanEmail = email.trim().toLowerCase();
   const cleanPhone = phone.trim();
 
+  if (password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
+    return response.status(400).json({
+      error: "INVALID_PASSWORD",
+      message: "Password must be at least 8 characters and no more than 72 bytes.",
+    });
+  }
+
   // Keep values within the limits of the users table and bcrypt.
   if (
     !cleanName ||
@@ -77,9 +84,7 @@ async function register(request, response) {
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) ||
     cleanEmail.length > 190 ||
     !cleanPhone ||
-    cleanPhone.length > 30 ||
-    password.length < 8 ||
-    Buffer.byteLength(password, "utf8") > 72
+    cleanPhone.length > 30
   ) {
     return response.status(400).json({
       error: "INVALID_INPUT",
