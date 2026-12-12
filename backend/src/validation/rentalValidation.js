@@ -93,7 +93,7 @@ function validateRentalPayload(body, user) {
   const currentYear = new Date().getFullYear();
 
   if (birthYear < 1900 || birthYear > currentYear - 18) {
-    return { error: "Enter a valid birth year. Drivers must be at least 18." };
+    return { error: "Drivers must be at least 18 years old." };
   }
 
   if (!["B1", "B2"].includes(body.driverClass)) {

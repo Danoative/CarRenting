@@ -41,14 +41,14 @@ async function renderNavigation(user) {
     ["/rentalform", "Rent a car"],
     ["/rentaldetails", "My reservation"],
   ];
-  if (["STAFF", "MANAGER", "ADMIN"].includes(user.role)) links.push(["/staff.html", "Staff desk"]);
-  if (["MANAGER", "ADMIN"].includes(user.role)) links.push(["/manager.html", "Manager inbox"]);
-  if (["TECHNICIAN", "MANAGER", "ADMIN"].includes(user.role)) links.push(["/technician.html", "Technician inbox"]);
+  if (["STAFF", "MANAGER", "ADMIN"].includes(user.role)) links.push(["/staff", "Staff desk"]);
+  if (["MANAGER", "ADMIN"].includes(user.role)) links.push(["/manager", "Manager inbox"]);
+  if (["TECHNICIAN", "MANAGER", "ADMIN"].includes(user.role)) links.push(["/technician", "Technician inbox"]);
   if (user.role === "ADMIN") {
     try { links.push([await api.getAdminDashboardPath(), "Admin dashboard"]); }
     catch (error) { notice(error.message, true); }
   }
-  document.querySelector(".workflow-nav").innerHTML = links.map(([href, label]) => `<a class="${href === "/technician.html" ? "is-active" : ""}" href="${esc(href)}">${esc(label)}</a>`).join("");
+  document.querySelector(".workflow-nav").innerHTML = links.map(([href, label]) => `<a class="${href === "/technician" ? "is-active" : ""}" href="${esc(href)}">${esc(label)}</a>`).join("");
   document.querySelector(".mobile-menu").addEventListener("click", () => document.querySelector(".workflow-nav").classList.toggle("is-open"));
 }
 

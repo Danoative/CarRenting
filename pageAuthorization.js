@@ -1,6 +1,6 @@
-const API_BASE_URL = (
-  process.env.VELORA_API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 5173}/api`
-).replace(/\/+$/, "");
+function apiBaseUrl() {
+  return `http://127.0.0.1:${process.env.PORT || 5173}/api`;
+}
 
 const PAGE_ROLES = Object.freeze({
   "staff.html": ["STAFF", "MANAGER", "ADMIN"],
@@ -19,7 +19,7 @@ async function authorizePage(cookieHeader, allowedRoles, fetcher = fetch) {
   }
 
   try {
-    const response = await fetcher(`${API_BASE_URL}/me`, {
+    const response = await fetcher(`${apiBaseUrl()}/me`, {
       headers: { cookie: cookieHeader },
       signal: AbortSignal.timeout(5000),
     });
@@ -34,4 +34,4 @@ async function authorizePage(cookieHeader, allowedRoles, fetcher = fetch) {
   }
 }
 
-module.exports = { authorizePage, requiredRolesForPage };
+module.exports = { apiBaseUrl, authorizePage, requiredRolesForPage };

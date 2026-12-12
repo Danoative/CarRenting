@@ -52,6 +52,7 @@ Create one **Web Service** for this repository. Leave the root directory blank (
 
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`: use the connection values from TiDB.
 - `DB_SSL=true`
+- `DB_SSL_CA`: optionally set this to the database provider's CA certificate file when its certificate chain is not trusted by Node.js. Relative paths are resolved from `backend`; certificate validation stays enabled.
 - `NODE_ENV=production`
 - `CLIENT_ORIGINS`: the exact public origin Render assigns to this Web Service, such as `https://your-service.onrender.com`.
 
