@@ -23,7 +23,7 @@ To seed demo accounts:
 1. Install backend dependencies: `npm install --prefix backend`.
 2. Run the account seed: `npm --prefix backend run seed:demo-users`.
 
-The seed script uses `DEMO_PASSWORD` from `backend/.env`, or `123456` if it is unset. The current `DEMO_ADMIN_PASSWORD` and `DEMO_USER_PASSWORD` entries are not read by the seed script. Existing accounts are skipped and their passwords are not changed.
+By default, the seed script creates the Admin with `admin1234`, the Customer with `user1234`, and Manager, Staff, and Technician accounts with `demo1234`. Set `DEMO_ADMIN_PASSWORD`, `DEMO_USER_PASSWORD`, or `DEMO_PASSWORD` in `backend/.env` to override those defaults. Existing accounts are skipped and their passwords are not changed.
 
 | Role | Email |
 | --- | --- |
