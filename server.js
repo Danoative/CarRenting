@@ -19,6 +19,12 @@ const MIME_TYPES = {
   ".ico": "image/x-icon"
 };
 
+const PROTECTED_PAGE_PATHS = Object.freeze({
+  "/staff": "/staff.html",
+  "/manager": "/manager.html",
+  "/technician": "/technician.html",
+});
+
 function safeFilePath(requestPath) {
   const decoded = decodeURIComponent(requestPath);
   const requested = decoded === "/" ? "/index.html" : decoded;
@@ -56,7 +62,8 @@ const requestHandler = async (request, response) => {
     return;
   }
 
-  let filePath = safeFilePath(requestUrl.pathname);
+  const normalizedPath = requestUrl.pathname.toLowerCase().replace(/\/+$/, "") || "/";
+  let filePath = safeFilePath(PROTECTED_PAGE_PATHS[normalizedPath] || requestUrl.pathname);
 
   if (!filePath) {
     response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
