@@ -514,7 +514,7 @@ async function patchAdminTransaction(request, response, next) {
   if (status === "Paid" && method === undefined && amount === undefined) {
     try {
       const [result] = await pool.execute(
-        `UPDATE transactions t JOIN rentals r ON r.id = t.rental_id SET t.status = 'Paid' WHERE t.id = ? AND t.status = 'Pending' AND r.payment_timing = 'Pay in person'`,
+        `UPDATE transactions t JOIN rentals r ON r.id = t.rental_id SET t.status = 'Paid' WHERE t.id = ? AND t.status IN ('Pending', 'Unpaid') AND r.payment_timing IN ('Pay in person', 'Pay after rent')`,
         [request.params.id],
       );
       if (!result.affectedRows)
@@ -522,7 +522,7 @@ async function patchAdminTransaction(request, response, next) {
           .status(409)
           .json({
             error: "PAYMENT_NOT_CONFIRMABLE",
-            message: "Only pending in-person payments can be confirmed.",
+            message: "Only pending or unpaid deferred payments can be confirmed.",
           });
       return response
         .status(200)

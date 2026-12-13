@@ -406,18 +406,12 @@ async function renderCustomerFeedback() {
   const user = api.getCurrentUser();
   if (!user) {
     return shell(
-        ` <
-section class = "empty-state section-wrap" >
-<
-span class = "eyebrow" > Customer support < /span> <
-    h1 > Sign in to send a report. < /h1> <
-    p > Your feedback is tied securely to your account. < /p> <
-    a class = "button"
-href = "/login"
-data - route = "/login" > Log in $ {
-        icons.arrow
-    } < /a> <
-    /section>`,
+        `<section class="empty-state section-wrap">
+          <span class="eyebrow">Customer support</span>
+          <h1>Sign in to send a report.</h1>
+          <p>Your feedback is tied securely to your account.</p>
+          <a class="button" href="/login" data-route="/login">Log in ${icons.arrow}</a>
+        </section>`,
         "/feedback",
     );
   }
@@ -1417,7 +1411,7 @@ function adminPanel(data, tab) {
                 </td>
                 <td>${formatDate(transaction.createdAt, true)}</td>
                 <td>
-                  ${transaction.status === "Pending" && transaction.paymentTiming === "Pay in person"
+                  ${["Pending", "Unpaid"].includes(transaction.status) && ["Pay in person", "Pay after rent"].includes(transaction.paymentTiming)
         ? `<button class="button button-small" data-action="confirm-in-person-payment" data-transaction-id="${escapeHtml(transaction.id)}">Confirm paid</button>`
         : ""}
                   <button class="button button-small button-outline" data-action="edit-admin-transaction" data-transaction-id="${escapeHtml(transaction.id)}">Edit</button>

@@ -111,7 +111,7 @@ function renderDetails() {
   if (["Pay in person", "Pay after rent"].includes(r.paymentTiming)) {
     const paymentControl = document.createElement("div");
     paymentControl.className = "staff-payment-control";
-    paymentControl.innerHTML = `<label>Payment method<select data-staff-payment-method><option ${r.paymentMethod === "Cash" ? "selected" : ""}>Cash</option><option ${r.paymentMethod === "Mobile Banking" ? "selected" : ""}>Mobile Banking</option><option ${r.paymentMethod === "Credit Card" ? "selected" : ""}>Credit Card</option></select></label><span>${esc(r.paymentTiming)} · ${esc(r.paymentStatus || "Pending")}</span>${r.paymentStatus === "Pending" ? '<button class="button button-small" type="button" data-confirm-payment>Confirm paid</button>' : ""}`;
+    paymentControl.innerHTML = `<label>Payment method<select data-staff-payment-method><option ${r.paymentMethod === "Cash" ? "selected" : ""}>Cash</option><option ${r.paymentMethod === "Mobile Banking" ? "selected" : ""}>Mobile Banking</option><option ${r.paymentMethod === "Credit Card" ? "selected" : ""}>Credit Card</option></select></label><span>${esc(r.paymentTiming)} · ${esc(r.paymentStatus || "Pending")}</span>${["Pending", "Unpaid"].includes(r.paymentStatus) ? '<button class="button button-small" type="button" data-confirm-payment>Confirm paid</button>' : ""}`;
     paymentControl.querySelector("select").addEventListener("change", async (event) => {
       try { await api.updateStaffPaymentMethod(selected.id, event.target.value); await load(); message("Payment method updated."); }
       catch (error) { message(error.message, true); }

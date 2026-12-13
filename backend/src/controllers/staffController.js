@@ -29,12 +29,12 @@ async function confirmStaffPayment(request, response, next) {
     const [result] = await pool.execute(
       `UPDATE transactions t JOIN rentals r ON r.id=t.rental_id
        SET t.status='Paid'
-       WHERE r.id=? AND t.status='Pending'
+       WHERE r.id=? AND t.status IN ('Pending','Unpaid')
          AND r.payment_timing IN ('Pay in person', 'Pay after rent')
          AND r.payment_method='Cash'`,
       [request.params.id],
     );
-    if (!result.affectedRows) return response.status(409).json({ error:"PAYMENT_NOT_CONFIRMABLE", message:"Only pending cash payments can be confirmed by staff." });
+    if (!result.affectedRows) return response.status(409).json({ error:"PAYMENT_NOT_CONFIRMABLE", message:"Only pending or unpaid deferred payments can be confirmed by staff." });
     response.json({ rentalId:request.params.id, status:"Paid" });
   } catch (error) { next(error); }
 }
