@@ -859,7 +859,7 @@ function renderPayment() {
         "/rentalform",
     );
   return shell(
-      `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Almost there</span><h1>Confirm your<br /><em>rental details.</em></h1><p>This is a dummy payment flow for the class project. No real charge will be made.</p></div><div class="page-hero-mark">${icons.spark}</div></section><section class="section-wrap payment-layout"><form id="payment-form" class="payment-form"><div class="form-section"><div class="form-section-title"><span class="step-number">04</span><div><h2>Payment method</h2><p>Choose how you would like to settle the rental.</p></div></div><div class="payment-methods"><label class="payment-method is-selected"><input type="radio" name="paymentMethod" value="Credit Card" checked /><span class="payment-icon">▣</span><span><strong>Credit / debit card</strong><small>Visa, Mastercard, JCB</small></span><span></span></label><label class="payment-method"><input type="radio" name="paymentMethod" value="Mobile Banking" /><span class="payment-icon">⌁</span><span><strong>Mobile banking</strong><small>VietQR and supported banks</small></span><span></span></label></div><div class="payment-timing"><span>When would you like to pay?</span><label><input type="radio" name="paymentTiming" value="Pay in advance" checked /> Pay in advance</label><label><input type="radio" name="paymentTiming" value="Pay in person" /> Pay in person</label><label><input type="radio" name="paymentTiming" value="Pay after rent" /> Pay after rent</label></div></div><div class="booking-submit-row"><span>${icons.shield} Secure dummy checkout</span><button class="button" type="submit">Confirm reservation ${icons.arrow}</button></div></form><aside class="payment-summary"><span class="eyebrow">Reservation summary</span><h3>${escapeHtml(draft.carModel || "Your selected car")}</h3><div class="summary-line"><span>Driver</span><strong>${escapeHtml(draft.fullName)}</strong></div><div class="summary-line"><span>Pickup</span><strong>${formatDate(draft.start, true)}</strong></div><div class="summary-line"><span>Return</span><strong>${formatDate(draft.end, true)}</strong></div><div class="summary-total"><span>Estimated total</span><strong>${formatMoney(draft.estimatedTotal)}</strong></div><p class="summary-note">Final pricing is calculated by the backend from the confirmed rental duration.</p></aside></section>`,
+      `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Almost there</span><h1>Confirm your<br /><em>rental details.</em></h1><p>This is a dummy payment flow for the class project. No real charge will be made.</p></div><div class="page-hero-mark">${icons.spark}</div></section><section class="section-wrap payment-layout"><form id="payment-form" class="payment-form"><div class="form-section"><div class="form-section-title"><span class="step-number">04</span><div><h2>Payment method</h2><p>Choose how you would like to settle the rental.</p></div></div><div class="payment-methods"><label class="payment-method is-selected"><input type="radio" name="paymentMethod" value="Credit Card" checked /><span class="payment-icon">▣</span><span><strong>Credit / debit card</strong><small>Visa, Mastercard, JCB</small></span><span></span></label><label class="payment-method"><input type="radio" name="paymentMethod" value="Mobile Banking" /><span class="payment-icon">⌁</span><span><strong>Mobile banking</strong><small>VietQR and supported banks</small></span><span></span></label><label class="payment-method" data-cash-method hidden><input type="radio" name="paymentMethod" value="Cash" disabled /><span class="payment-icon">₫</span><span><strong>Cash</strong><small>Pay at pickup or after your rental</small></span><span></span></label></div><div class="payment-timing"><span>When would you like to pay?</span><label><input type="radio" name="paymentTiming" value="Pay in advance" checked /> Pay in advance</label><label><input type="radio" name="paymentTiming" value="Pay in person" /> Pay in person</label><label><input type="radio" name="paymentTiming" value="Pay after rent" /> Pay after rent</label></div></div><div class="booking-submit-row"><span>${icons.shield} Secure dummy checkout</span><button class="button" type="submit">Confirm reservation ${icons.arrow}</button></div></form><aside class="payment-summary"><span class="eyebrow">Reservation summary</span><h3>${escapeHtml(draft.carModel || "Your selected car")}</h3><div class="summary-line"><span>Driver</span><strong>${escapeHtml(draft.fullName)}</strong></div><div class="summary-line"><span>Pickup</span><strong>${formatDate(draft.start, true)}</strong></div><div class="summary-line"><span>Return</span><strong>${formatDate(draft.end, true)}</strong></div><div class="summary-total"><span>Estimated total</span><strong>${formatMoney(draft.estimatedTotal)}</strong></div><p class="summary-note">Final pricing is calculated by the backend from the confirmed rental duration.</p></aside></section>`,
       "/payment",
   );
 }
@@ -885,13 +885,13 @@ async function renderRentalDetails() {
     );
   const now = Date.now();
   const tripPhase =
-      rental.status === "Completed" || rental.returnedConfirmedAt ?
+      rental.status === "Finished" || rental.returnedConfirmedAt ?
           2 :
           rental.pickupConfirmedAt ?
               1 :
               0;
   return shell(
-      `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Your reservation</span><h1>One trip,<br /><em>beautifully organized.</em></h1><p>Everything you need for pickup is below. Keep this page handy on the day.</p></div><div class="reservation-status"><span class="status-pill status-${rental.status.toLowerCase()}">${escapeHtml(rental.status)}</span><strong>${escapeHtml(rental.id)}</strong></div></section><section class="section-wrap detail-layout"><div class="detail-main"><div class="reservation-card"><div class="reservation-card-head"><div><span class="eyebrow">Confirmed ride</span><h2>${escapeHtml(rental.carModel)}</h2><p>${escapeHtml(rental.carId)} · Transaction ${escapeHtml(rental.transactionId)}</p></div><div class="car-illustration small-illustration car-sage"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div></div><div class="reservation-roadmap"><div class="reservation-timeline"><div class="roadmap-stop ${tripPhase >= 0 ? "is-complete" : ""}"><span class="timeline-dot"></span><small>PICKUP</small><strong>${formatDate(rental.start, true)}</strong><span>${escapeHtml(rental.address)}</span></div><div class="timeline-line ${tripPhase >= 1 ? "is-complete" : ""}"></div><div class="roadmap-stop ${tripPhase >= 1 ? "is-complete" : ""}"><span class="timeline-dot"></span><small>RETURN</small><strong>${formatDate(rental.end, true)}</strong><span>Parking ${escapeHtml(rental.parkingArea || "A1")}</span></div></div><p class="roadmap-caption">${rental.status === "Completed" ? "Car return confirmed. Thank you." : tripPhase === 0 ? `Pickup scheduled for ${formatDate(rental.start, true)}. Confirm pickup when you have the car.` : tripPhase === 1 ? `Pickup confirmed. Confirm return when you bring the car to Parking ${escapeHtml(rental.parkingArea || "A1")}.` : `Car return confirmed. Thank you.`}</p>${rental.status === "Confirmed" && !rental.pickupConfirmedAt ? `<button class="button button-small" data-action="confirm-car-pickup" data-rental-id="${escapeHtml(rental.id)}">Confirm car picked up</button>` : rental.status === "Confirmed" && rental.pickupConfirmedAt ? `<button class="button button-small" data-action="confirm-car-return" data-rental-id="${escapeHtml(rental.id)}">Confirm car returned</button>` : ""}</div><div class="reservation-card-footer"><span>${icons.shield} Driver details verified at pickup</span><button class="button button-small button-danger-outline" data-action="cancel-rental" data-rental-id="${rental.id}">Cancel reservation</button></div></div><div class="detail-info-grid"><div class="detail-info-card"><span class="eyebrow">Driver details</span><dl><div><dt>Full name</dt><dd>${escapeHtml(rental.fullName)}</dd></div><div><dt>License</dt><dd>${escapeHtml(rental.driverLicenseId)} · ${escapeHtml(rental.driverClass)}</dd></div><div><dt>Phone</dt><dd>${escapeHtml(rental.phone)}</dd></div><div><dt>Nationality</dt><dd>${escapeHtml(rental.nationality)}</dd></div></dl></div><div class="detail-info-card"><span class="eyebrow">Payment details</span><dl><div><dt>Method</dt><dd>${escapeHtml(rental.paymentMethod)}</dd></div><div><dt>Timing</dt><dd>${escapeHtml(rental.paymentTiming)}</dd></div><div><dt>Transaction</dt><dd>${escapeHtml(rental.transactionId)}</dd></div><div><dt>Total</dt><dd>${formatMoney(rental.total || rental.estimatedTotal)}</dd></div></dl></div></div></div><aside class="detail-aside"><div class="aside-card"><span class="eyebrow">Pickup guide</span><ul class="check-list"><li>${icons.check}<span>Bring your original driving license.</span></li><li>${icons.check}<span>Arrive 15 minutes before pickup.</span></li><li>${icons.check}<span>Show transaction ${escapeHtml(rental.transactionId)}.</span></li></ul></div></aside></section>`,
+      `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Your reservation</span><h1>One trip,<br /><em>beautifully organized.</em></h1><p>Everything you need for pickup is below. Keep this page handy on the day.</p></div><div class="reservation-status"><span class="status-pill status-${rental.status.toLowerCase()}">${escapeHtml(rental.status)}</span><strong>${escapeHtml(rental.id)}</strong></div></section><section class="section-wrap detail-layout"><div class="detail-main"><div class="reservation-card"><div class="reservation-card-head"><div><span class="eyebrow">Confirmed ride</span><h2>${escapeHtml(rental.carModel)}</h2><p>${escapeHtml(rental.carId)} · Transaction ${escapeHtml(rental.transactionId)}</p></div><div class="car-illustration small-illustration car-sage"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div></div><div class="reservation-roadmap"><div class="reservation-timeline"><div class="roadmap-stop ${tripPhase >= 0 ? "is-complete" : ""}"><span class="timeline-dot"></span><small>PICKUP</small><strong>${formatDate(rental.start, true)}</strong><span>${escapeHtml(rental.address)}</span></div><div class="timeline-line ${tripPhase >= 1 ? "is-complete" : ""}"></div><div class="roadmap-stop ${tripPhase >= 1 ? "is-complete" : ""}"><span class="timeline-dot"></span><small>RETURN</small><strong>${formatDate(rental.end, true)}</strong><span>Parking ${escapeHtml(rental.parkingArea || "A1")}</span></div></div><p class="roadmap-caption">${rental.status === "Finished" ? "Car return confirmed. Thank you." : tripPhase === 0 ? `Pickup scheduled for ${formatDate(rental.start, true)}. Confirm pickup when you have the car.` : tripPhase === 1 ? `Pickup confirmed. Confirm return when you bring the car to Parking ${escapeHtml(rental.parkingArea || "A1")}.` : `Car return confirmed. Thank you.`}</p>${rental.status === "Waiting" ? `<button class="button button-small" data-action="confirm-car-pickup" data-rental-id="${escapeHtml(rental.id)}">Confirm car picked up</button>` : rental.status === "Picked up" ? `<button class="button button-small" data-action="confirm-car-return" data-rental-id="${escapeHtml(rental.id)}">Confirm car returned</button>` : ""}</div><div class="reservation-card-footer"><span>${icons.shield} Driver details verified at pickup</span><button class="button button-small button-danger-outline" data-action="cancel-rental" data-rental-id="${rental.id}">Cancel reservation</button></div></div><div class="detail-info-grid"><div class="detail-info-card"><span class="eyebrow">Driver details</span><dl><div><dt>Full name</dt><dd>${escapeHtml(rental.fullName)}</dd></div><div><dt>License</dt><dd>${escapeHtml(rental.driverLicenseId)} · ${escapeHtml(rental.driverClass)}</dd></div><div><dt>Phone</dt><dd>${escapeHtml(rental.phone)}</dd></div><div><dt>Nationality</dt><dd>${escapeHtml(rental.nationality)}</dd></div></dl></div><div class="detail-info-card"><span class="eyebrow">Payment details</span><dl><div><dt>Method</dt><dd>${escapeHtml(rental.paymentMethod)}</dd></div><div><dt>Timing</dt><dd>${escapeHtml(rental.paymentTiming)}</dd></div><div><dt>Transaction</dt><dd>${escapeHtml(rental.transactionId)}</dd></div><div><dt>Total</dt><dd>${formatMoney(rental.total || rental.estimatedTotal)}</dd></div></dl></div></div></div><aside class="detail-aside"><div class="aside-card"><span class="eyebrow">Pickup guide</span><ul class="check-list"><li>${icons.check}<span>Bring your original driving license.</span></li><li>${icons.check}<span>Arrive 15 minutes before pickup.</span></li><li>${icons.check}<span>Show transaction ${escapeHtml(rental.transactionId)}.</span></li></ul></div></aside></section>`,
       "/rentaldetails",
   );
 }
@@ -1418,7 +1418,7 @@ function adminPanel(data, tab) {
                 <td>${formatDate(transaction.createdAt, true)}</td>
                 <td>
                   ${transaction.status === "Pending" && transaction.paymentTiming === "Pay in person"
-        ? `<button class="button button-small button-outline" data-action="confirm-in-person-payment" data-transaction-id="${escapeHtml(transaction.id)}">Confirm paid</button>`
+        ? `<button class="button button-small" data-action="confirm-in-person-payment" data-transaction-id="${escapeHtml(transaction.id)}">Confirm paid</button>`
         : ""}
                   <button class="button button-small button-outline" data-action="edit-admin-transaction" data-transaction-id="${escapeHtml(transaction.id)}">Edit</button>
                 </td>
@@ -1448,7 +1448,7 @@ function adminPanel(data, tab) {
             <tr>
               <td>
                 <strong>${escapeHtml(rental.id)}</strong>
-                <button class="table-subtext transaction-link" data-action="view-transaction" data-transaction-id="${escapeHtml(rental.transactionId)}">
+                <button type="button" class="button button-small button-outline transaction-link" data-action="view-transaction" data-transaction-id="${escapeHtml(rental.transactionId)}">
                   Transaction ${escapeHtml(rental.transactionId)}
                 </button>
               </td>
@@ -1464,7 +1464,7 @@ function adminPanel(data, tab) {
               </td>
               <td><span class="status-pill status-${rental.status.toLowerCase()}">${escapeHtml(rental.status)}</span></td>
               <td>
-                ${rental.status === "Confirmed"
+                ${rental.status === "Waiting" || rental.status === "Picked up"
       ? `<button class="button button-small button-outline" data-action="edit-admin-rental" data-rental-id="${escapeHtml(rental.id)}" data-car-id="${escapeHtml(rental.carId)}" data-start="${escapeHtml(rental.start)}" data-end="${escapeHtml(rental.end)}">Edit</button>
                      <button class="button button-small button-danger-outline" data-action="cancel-admin-rental" data-rental-id="${escapeHtml(rental.id)}">Cancel</button>`
       : "—"}
@@ -1698,6 +1698,27 @@ function handleForm(form) {
 }
 
 // Delegated browser events
+function syncPaymentChoices(form) {
+  const timing = form.querySelector('[name="paymentTiming"]:checked')?.value;
+  const cashOnly = timing === "Pay in person" || timing === "Pay after rent";
+  const cashLabel = form.querySelector("[data-cash-method]");
+  const cashInput = cashLabel?.querySelector('input[name="paymentMethod"]');
+  form.querySelectorAll(".payment-method:not([data-cash-method])").forEach((label) => {
+    label.hidden = cashOnly;
+    const input = label.querySelector('input[name="paymentMethod"]');
+    input.disabled = cashOnly;
+    if (cashOnly) input.checked = false;
+  });
+  if (cashLabel && cashInput) {
+    cashLabel.hidden = !cashOnly;
+    cashInput.disabled = !cashOnly;
+    cashInput.checked = cashOnly;
+  }
+  form.querySelectorAll(".payment-method").forEach((label) => {
+    label.classList.toggle("is-selected", Boolean(label.querySelector("input")?.checked));
+  });
+}
+
 function bindGlobalEvents() {
   document.addEventListener("click", async (event) => {
     const routeLink = event.target.closest("[data-route]");
@@ -1834,13 +1855,19 @@ function bindGlobalEvents() {
       if (item)
         renderModal(
             "Edit transaction",
-            ` < form id = "admin-transaction-form"
-            data - id = "${escapeHtml(item.id)}"
-            class = "stack-form" > < label > Payment method < select name = "method" > < option $ {
-                item.method === "Mobile Banking" ? "selected" : ""
-            } > Mobile Banking < /option><option ${item.method === "Credit Card" ? "selected" : ""}>Credit Card</option > < option $ {
-                item.method === "Cash" ? "selected" : ""
-            } > Cash < /option></select > < /label><label>Amount<input type="number" name="amount" min="1" required value="${item.amount}" / > < /label><button class="button">Save transaction</button > < /form>`,
+            `<form id="admin-transaction-form" data-id="${escapeHtml(item.id)}" class="stack-form">
+              <label>Payment method
+                <select name="method" required>
+                  <option value="Mobile Banking" ${item.method === "Mobile Banking" ? "selected" : ""}>Mobile Banking</option>
+                  <option value="Credit Card" ${item.method === "Credit Card" ? "selected" : ""}>Credit Card</option>
+                  <option value="Cash" ${item.method === "Cash" ? "selected" : ""}>Cash</option>
+                </select>
+              </label>
+              <label>Amount
+                <input type="number" name="amount" min="1" step="1" required value="${Number(item.amount)}" />
+              </label>
+              <button class="button" type="submit">Save transaction</button>
+            </form>`,
         );
     }
     if (
@@ -1864,15 +1891,17 @@ function bindGlobalEvents() {
     if (name === "view-transaction") {
       document.querySelector("[data-admin-tab='transactions']")?.click();
       window.setTimeout(
-          () =>
-              document
-                  .querySelector(
-                      `#transaction-${CSS.escape(action.dataset.transactionId)}`,
-                  )
-                  ?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "center"
-                  }),
+          () => {
+            const row = document.querySelector(
+              `#transaction-${CSS.escape(action.dataset.transactionId)}`,
+            );
+            row?.scrollIntoView({ behavior: "smooth", block: "center" });
+            if (!row) return;
+            row.classList.remove("transaction-row-highlight");
+            void row.offsetWidth;
+            row.classList.add("transaction-row-highlight");
+            window.setTimeout(() => row.classList.remove("transaction-row-highlight"), 2600);
+          },
           250,
       );
     }
@@ -2247,6 +2276,9 @@ function bindGlobalEvents() {
     if (event.target.matches(".car-filter")) {
       refreshCarFilters();
     }
+    if (event.target.matches("[name='paymentTiming']")) {
+      syncPaymentChoices(event.target.form);
+    }
     if (event.target.matches("[name='paymentMethod']")) {
       document
           .querySelectorAll(".payment-method")
@@ -2445,6 +2477,7 @@ async function render() {
     app.innerHTML = renderPayment();
     const paymentForm = app.querySelector("#payment-form");
     if (paymentForm) {
+      syncPaymentChoices(paymentForm);
       const backLink = document.createElement("a");
       backLink.className = "button button-small payment-back-link";
       backLink.href = "/rentalform";

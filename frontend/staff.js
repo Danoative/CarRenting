@@ -75,13 +75,13 @@ function renderList() {
   const query = (document.querySelector(".staff-search input")?.value || "").toLowerCase();
   const counts = {
     All: rentals.length,
-    Pickup: rentals.filter((r) => r.status === "Confirmed" && !r.pickupConfirmedAt).length,
-    "On rent": rentals.filter((r) => r.status === "Confirmed" && r.pickupConfirmedAt && !r.returnedConfirmedAt).length,
-    Return: rentals.filter((r) => r.status === "Confirmed" && r.pickupConfirmedAt && isReturnDue(r.end)).length,
+    Pickup: rentals.filter((r) => r.status === "Waiting").length,
+    "On rent": rentals.filter((r) => r.status === "Picked up").length,
+    Return: rentals.filter((r) => r.status === "Picked up" && isReturnDue(r.end)).length,
   };
   const filtered = rentals.filter((r) => {
     const matchesSearch = `${r.fullName} ${r.id} ${r.carModel}`.toLowerCase().includes(query);
-    const matchesView = view === "All" || (view === "Pickup" && r.status === "Confirmed" && !r.pickupConfirmedAt) || (view === "On rent" && r.status === "Confirmed" && r.pickupConfirmedAt && !r.returnedConfirmedAt) || (view === "Return" && r.status === "Confirmed" && r.pickupConfirmedAt && isReturnDue(r.end));
+    const matchesView = view === "All" || (view === "Pickup" && r.status === "Waiting") || (view === "On rent" && r.status === "Picked up") || (view === "Return" && r.status === "Picked up" && isReturnDue(r.end));
     return matchesSearch && matchesView;
   });
   document.querySelectorAll(".staff-filters button").forEach((button) => {
@@ -94,9 +94,9 @@ function renderList() {
   const today = new Date().toDateString();
   document.querySelectorAll(".staff-stats article").forEach((card, index) => {
     const count = [
-      rentals.filter((r) => r.status === "Confirmed" && !r.pickupConfirmedAt && new Date(r.start).toDateString() === today).length,
-      rentals.filter((r) => r.status === "Confirmed" && r.pickupConfirmedAt && new Date(r.end).toDateString() === today).length,
-      rentals.filter((r) => r.status === "Completed").length,
+      rentals.filter((r) => r.status === "Waiting" && new Date(r.start).toDateString() === today).length,
+      rentals.filter((r) => r.status === "Picked up" && new Date(r.end).toDateString() === today).length,
+      rentals.filter((r) => r.status === "Finished").length,
     ][index];
     card.querySelector("strong").textContent = String(count);
   });
@@ -106,8 +106,24 @@ function renderDetails() {
   const panel = document.querySelector(".staff-detail");
   if (!selected) { panel.innerHTML = "<p>Select a reservation to view details.</p>"; return; }
   const r = selected;
-  const canReport = r.status === "Completed" || (r.status === "Confirmed" && r.pickupConfirmedAt);
-  panel.innerHTML = `<div class="detail-top"><div><span class="eyebrow">Reservation · ${esc(r.id)}</span><h2>${esc(r.fullName)}</h2><p>${esc(r.email)} · ${esc(r.phone)}</p></div><span class="status-pill status-${r.status.toLowerCase()}">${esc(r.status)}</span></div><div class="staff-car"><div class="staff-car-art car-sage"><span>🚘</span></div><div><small>Reserved vehicle</small><strong>${esc(r.carModel)}</strong><span>${esc(r.plate)} · Parking ${esc(r.parkingArea)}</span></div></div><div class="staff-section-title"><h3>Reservation details</h3><span>${esc(r.transactionId)}</span></div><dl class="staff-details"><div><dt>Pickup</dt><dd>${date(r.start)}</dd></div><div><dt>Return</dt><dd>${date(r.end)}</dd></div><div><dt>Payment</dt><dd>${esc(r.paymentMethod)} · ${esc(r.paymentStatus || r.paymentTiming)}</dd></div><div><dt>Total</dt><dd>${Number(r.total).toLocaleString()} ₫</dd></div><div><dt>Driver license</dt><dd>${esc(r.driverLicenseId)} · ${esc(r.driverClass)}</dd></div><div><dt>Address</dt><dd>${esc(r.address)}</dd></div></dl><div class="staff-actions">${r.status === "Confirmed" && !r.pickupConfirmedAt ? `<button class="button button-dark" data-action="pickup">Confirm pickup</button>` : ""}${r.status === "Confirmed" && r.pickupConfirmedAt ? `<button class="button button-dark" data-action="return">Confirm return</button>` : ""}${r.status === "Confirmed" ? `<button class="button button-outline" data-action="cancel">Cancel reservation</button>` : ""}</div>${canReport ? `<form class="maintenance-box" data-completed="${r.status === "Completed"}"><div><span class="eyebrow">Return handoff</span><h3>Report maintenance</h3><p>Submit a missing part or repair to the technician inbox.</p></div><label>Issue type<select name="issueType"><option>Missing parts</option><option>Repair needed</option></select></label><label>Notes<textarea name="notes" required maxlength="2000" rows="3" placeholder="Describe the issue"></textarea></label><button class="button button-small">${r.status === "Completed" ? "Send to technician" : "Confirm return and send report"}</button></form>` : ""}`;
+  const canReport = r.status === "Finished" || r.status === "Picked up";
+  panel.innerHTML = `<div class="detail-top"><div><span class="eyebrow">Reservation · ${esc(r.id)}</span><h2>${esc(r.fullName)}</h2><p>${esc(r.email)} · ${esc(r.phone)}</p></div><span class="status-pill status-${r.status.toLowerCase()}">${esc(r.status)}</span></div><div class="staff-car"><div class="staff-car-art car-sage"><span>🚘</span></div><div><small>Reserved vehicle</small><strong>${esc(r.carModel)}</strong><span>${esc(r.plate)} · Parking ${esc(r.parkingArea)}</span></div></div><div class="staff-section-title"><h3>Reservation details</h3><span>${esc(r.transactionId)}</span></div><dl class="staff-details"><div><dt>Pickup</dt><dd>${date(r.start)}</dd></div><div><dt>Return</dt><dd>${date(r.end)}</dd></div><div><dt>Payment</dt><dd>${esc(r.paymentMethod)} · ${esc(r.paymentStatus || r.paymentTiming)}</dd></div><div><dt>Total</dt><dd>${Number(r.total).toLocaleString()} ₫</dd></div><div><dt>Driver license</dt><dd>${esc(r.driverLicenseId)} · ${esc(r.driverClass)}</dd></div><div><dt>Address</dt><dd>${esc(r.address)}</dd></div></dl><div class="staff-actions">${r.status === "Waiting" ? `<button class="button button-dark" data-action="pickup">Confirm pickup</button>` : ""}${r.status === "Picked up" ? `<button class="button button-dark" data-action="return">Confirm return</button>` : ""}${["Waiting", "Picked up"].includes(r.status) ? `<button class="button button-outline" data-action="cancel">Cancel reservation</button>` : ""}</div>${canReport ? `<form class="maintenance-box" data-completed="${r.status === "Finished"}"><div><span class="eyebrow">Return handoff</span><h3>Report maintenance</h3><p>Submit a missing part or repair to the technician inbox.</p></div><label>Issue type<select name="issueType"><option>Missing parts</option><option>Repair needed</option></select></label><label>Notes<textarea name="notes" required maxlength="2000" rows="3" placeholder="Describe the issue"></textarea></label><button class="button button-small">${r.status === "Finished" ? "Send to technician" : "Confirm return and send report"}</button></form>` : ""}`;
+  if (["Pay in person", "Pay after rent"].includes(r.paymentTiming)) {
+    const paymentControl = document.createElement("div");
+    paymentControl.className = "staff-payment-control";
+    paymentControl.innerHTML = `<label>Payment method<select data-staff-payment-method><option ${r.paymentMethod === "Cash" ? "selected" : ""}>Cash</option><option ${r.paymentMethod === "Mobile Banking" ? "selected" : ""}>Mobile Banking</option><option ${r.paymentMethod === "Credit Card" ? "selected" : ""}>Credit Card</option></select></label><span>${esc(r.paymentTiming)} · ${esc(r.paymentStatus || "Pending")}</span>${r.paymentStatus === "Pending" ? '<button class="button button-small" type="button" data-confirm-payment>Confirm paid</button>' : ""}`;
+    paymentControl.querySelector("select").addEventListener("change", async (event) => {
+      try { await api.updateStaffPaymentMethod(selected.id, event.target.value); await load(); message("Payment method updated."); }
+      catch (error) { message(error.message, true); }
+    });
+    panel.querySelector(".staff-details").after(paymentControl);
+  }
+  const confirmPayment = panel.querySelector("[data-confirm-payment]");
+  confirmPayment?.addEventListener("click", async () => {
+    if (!confirm("Confirm that the customer paid in cash?")) return;
+    try { await api.confirmStaffPayment(selected.id); await load(); message("Payment confirmed as paid."); }
+    catch (error) { message(error.message, true); }
+  });
   panel.querySelectorAll("[data-action]").forEach((button) => button.addEventListener("click", () => act(button.dataset.action)));
   panel.querySelector(".maintenance-box")?.addEventListener("submit", async (event) => { event.preventDefault(); await act(event.currentTarget.dataset.completed === "true" ? "report-only" : "return-report", new FormData(event.currentTarget)); });
 }
@@ -189,7 +205,7 @@ try {
       });
     });
     document.querySelector(".staff-user").innerHTML = `<span class="staff-avatar">${esc(user.name?.split(/\s+/).map((p) => p[0]).slice(-2).join(""))}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
-    document.querySelector(".staff-sidebar-bottom").innerHTML = `<span class="staff-avatar">${esc(user.name?.split(/\s+/).map((p) => p[0]).slice(-2).join(""))}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
+    document.querySelector(".staff-sidebar-bottom").innerHTML = `<span class="staff-avatar">${esc(user.role.slice(0, 1))}</span><span><strong>${esc(user.role)}</strong></span>`;
     document.querySelector(".staff-search input").addEventListener("input", renderList);
     bindFeedbackQueue(async (id, status) => {
       try {

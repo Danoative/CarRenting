@@ -519,11 +519,12 @@ html[data-theme="dark"] .tech-mail.selected {
 
 .technician-topbar .workflow-nav {
   align-items: center;
-  flex: 1 1 420px;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  justify-content: center;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: 27px;
+  justify-content: flex-start;
   overflow: visible;
+  white-space: nowrap;
 }
 .technician-topbar .workflow-nav a {
   flex: 0 0 auto;
@@ -534,6 +535,7 @@ html[data-theme="dark"] .tech-mail.selected {
     flex-basis: 100%;
     flex-direction: column;
     justify-content: start;
+    white-space: normal;
   }
 }
 

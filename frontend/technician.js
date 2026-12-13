@@ -127,7 +127,7 @@ try {
   else {
     await renderNavigation(user);
     const initials = user.name?.trim().split(/\s+/).map((part) => part[0]).slice(-2).join("").toUpperCase() || "V";
-    document.querySelector(".tech-sidebar-bottom").innerHTML = `<span class="tech-avatar" aria-hidden="true">${esc(initials)}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
+    document.querySelector(".tech-sidebar-bottom").innerHTML = `<span class="tech-avatar" aria-hidden="true">${esc(user.role.slice(0, 1))}</span><span><strong>${esc(user.role)}</strong></span>`;
     const selector = document.querySelector(".tech-inbox-head select");
     selector.addEventListener("change", () => { filter = selector.value; selected = filtered()[0] || null; renderList(); renderDetails(); });
     const technicianTabs = [...document.querySelectorAll("[data-technician-tab]")];

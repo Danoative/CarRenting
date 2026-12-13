@@ -24,6 +24,31 @@ async function listStaffRentals(request, response, next) {
   } catch (error) { next(error); }
 }
 
+async function confirmStaffPayment(request, response, next) {
+  try {
+    const [result] = await pool.execute(
+      `UPDATE transactions t JOIN rentals r ON r.id=t.rental_id
+       SET t.status='Paid'
+       WHERE r.id=? AND t.status='Pending'
+         AND r.payment_timing IN ('Pay in person', 'Pay after rent')
+         AND r.payment_method='Cash'`,
+      [request.params.id],
+    );
+    if (!result.affectedRows) return response.status(409).json({ error:"PAYMENT_NOT_CONFIRMABLE", message:"Only pending cash payments can be confirmed by staff." });
+    response.json({ rentalId:request.params.id, status:"Paid" });
+  } catch (error) { next(error); }
+}
+
+async function updateStaffPaymentMethod(request, response, next) {
+  const { method } = request.body ?? {};
+  if (!["Cash", "Mobile Banking", "Credit Card"].includes(method)) return response.status(422).json({ error:"INVALID_PAYMENT_METHOD", message:"Choose Cash, Mobile Banking, or Credit Card." });
+  try {
+    const [result] = await pool.execute(`UPDATE transactions t JOIN rentals r ON r.id=t.rental_id SET t.payment_method=?, r.payment_method=? WHERE r.id=? AND r.payment_timing IN ('Pay in person','Pay after rent') AND t.status='Pending'`, [method, method, request.params.id]);
+    if (!result.affectedRows) return response.status(409).json({ error:"PAYMENT_METHOD_LOCKED", message:"Only pending in-person or after-rent payments can be changed." });
+    response.json({ rentalId:request.params.id, method });
+  } catch (error) { next(error); }
+}
+
 async function listMaintenanceReports(request, response, next) {
   try {
     const [rows] = await pool.execute(`SELECT m.id, m.rental_id, m.car_id, c.model AS car_model,
@@ -92,4 +117,4 @@ async function updateMaintenanceReport(request, response, next) {
   } catch (error) { next(error); }
 }
 
-module.exports = { listStaffRentals, listMaintenanceReports, listTechnicianReports, createMaintenanceReport, updateMaintenanceReport };
+module.exports = { listStaffRentals, confirmStaffPayment, updateStaffPaymentMethod, listMaintenanceReports, listTechnicianReports, createMaintenanceReport, updateMaintenanceReport };

@@ -31,7 +31,7 @@ async function findActiveRentalByUserId(userId, db = pool) {
      FROM rentals AS r
      JOIN cars AS c ON c.id = r.car_id
      WHERE r.user_id = ?
-       AND r.status = 'Confirmed'
+       AND r.status IN ('Waiting', 'Picked up')
      ORDER BY r.created_at DESC, r.id DESC
      LIMIT 1`,
     [userId],
@@ -136,7 +136,7 @@ async function createRentalRecord(data) {
     const [overlaps] = await connection.execute(
       `SELECT id
        FROM rentals
-       WHERE car_id = ? AND status = 'Confirmed'
+       WHERE car_id = ? AND status IN ('Waiting', 'Picked up')
          AND rental_start < ? AND rental_end > ?
        LIMIT 1`,
       [data.carId, data.endDate, data.startDate],
@@ -168,7 +168,7 @@ async function createRentalRecord(data) {
          full_name, phone, email, nationality, address, birth_year,
          rental_start, rental_end, payment_method, payment_timing,
          total_amount, status
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed')`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Waiting')`,
       [
         rentalId,
         transactionId,
@@ -203,10 +203,7 @@ async function createRentalRecord(data) {
         data.userId,
         total,
         data.paymentMethod,
-        data.paymentTiming === "Pay in advance" ||
-        ["Credit Card", "Credit Card / Debit Card"].includes(data.paymentMethod)
-          ? "Paid"
-          : "Pending",
+        data.paymentTiming === "Pay in advance" ? "Paid" : data.paymentTiming === "Pay after rent" ? "Unpaid" : "Pending",
       ],
     );
 
@@ -281,7 +278,7 @@ async function cancelRentalRecord(rentalId, actor) {
       return { status: 204 };
     }
 
-    if (rental.status !== "Confirmed") {
+    if (!["Waiting", "Picked up"].includes(rental.status)) {
       await connection.rollback();
       return {
         status: 409,
@@ -304,7 +301,7 @@ async function cancelRentalRecord(rentalId, actor) {
          AND status = 'RENTED'
          AND NOT EXISTS (
            SELECT 1 FROM rentals
-           WHERE car_id = ? AND status = 'Confirmed'
+           WHERE car_id = ? AND status IN ('Waiting', 'Picked up')
          )`,
       [rental.car_id, rental.car_id],
     );
