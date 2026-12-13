@@ -357,7 +357,7 @@ function renderHome() {
             <div class="feature-icon">${icons.shield}</div>
             <h3>Ready when you are</h3>
             <p>Every car is checked, cleaned, and prepared before your pickup window.</p>
-            <a class="card-link" href="/cardetails" data-route="/cardetails">See availability ${icons.arrow}</a>
+            <button class="card-link" type="button" data-action="open-car-table">See availability ${icons.arrow}</button>
           </article>
           <article class="feature-card">
             <div class="feature-number">02</div>
@@ -726,8 +726,9 @@ function renderLogin() {
         </form>
         <div class="demo-hint">
           <strong>Demo access</strong>
-          <span>Admin: admin@velora.test / admin1234</span>
-          <span>Customer: demo@velora.test / user1234</span>
+          <span>Admin: admin@velora.test</span>
+          <span>Customer: demo@velora.test</span>
+          <span>Use the shared password configured when demo accounts were seeded.</span>
         </div>
       </div>`,
   );
@@ -1187,7 +1188,7 @@ function renderCars() {
             <tbody>
               ${cars.length
           ? cars.map(carRow).join("")
-          : `<tr><td colspan="6" class="table-empty">No cars match this search.</td></tr>`}
+          : `<tr class="table-empty-row"><td colspan="6" class="table-empty">No cars match this search.</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -1210,7 +1211,7 @@ function carRow(car) {
   } [car.status] || "Unavailable";
   return `
     <tr>
-      <td>
+      <td data-label="Car">
         <div class="table-car">
           <span class="table-car-icon car-${car.accent}">${icons.car}</span>
           <span>
@@ -1219,17 +1220,17 @@ function carRow(car) {
           </span>
         </div>
       </td>
-      <td>
+      <td data-label="Details">
         ${escapeHtml(car.type)}
         <small class="table-subtext">${escapeHtml(car.seats)} seats · ${escapeHtml(car.transmission)}</small>
       </td>
-      <td>Parking ${escapeHtml(car.area)}</td>
-      <td>
+      <td data-label="Parking area">Parking ${escapeHtml(car.area)}</td>
+      <td data-label="Daily rate">
         ${formatMoney(car.rate)}
         <small class="table-subtext">per day</small>
       </td>
-      <td><span class="status-pill status-${statusClass}">${statusLabel}</span></td>
-      <td>
+      <td data-label="Availability"><span class="status-pill status-${statusClass}">${statusLabel}</span></td>
+      <td data-label="Action">
         <button
           class="button button-small button-outline"
           ${!available ? "disabled" : ""}
@@ -1594,8 +1595,22 @@ async function saveAdminCarForm(form) {
 async function openCarTable() {
   const cars = await api.getCars();
   renderModal(
-      "See every car at a glance",
-      `<div class="modal-table-wrap"><table class="data-table"><thead><tr><th>Car</th><th>Plate</th><th>Parking area</th><th>Status</th><th></th></tr></thead><tbody>${cars.map((car) => `<tr><td><strong>${escapeHtml(car.model)}</strong><small class="table-subtext">${escapeHtml(car.type)}</small></td><td>${escapeHtml(car.plate)}</td><td>Parking ${escapeHtml(car.area)}</td><td><span class="status-pill status-${car.status.toLowerCase()}">${escapeHtml(car.status)}</span></td><td><button class="button button-small button-outline" ${car.status !== "AVAILABLE" ? "disabled" : ""} data-action="choose-car" data-car-id="${car.id}">Choose</button></td></tr>`).join("")}</tbody></table></div>`,
+      "View availability",
+      `<div class="modal-table-wrap car-table-wrap">
+        <table class="data-table car-table">
+          <thead>
+            <tr>
+              <th>Car</th>
+              <th>Details</th>
+              <th>Parking area</th>
+              <th>Daily rate</th>
+              <th>Availability</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>${cars.length ? cars.map(carRow).join("") : `<tr class="table-empty-row"><td colspan="6" class="table-empty">No cars are currently listed.</td></tr>`}</tbody>
+        </table>
+      </div>`,
       true,
   );
 }

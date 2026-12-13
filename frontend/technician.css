@@ -594,14 +594,16 @@ html[data-theme="dark"] .tech-mail.selected {
     align-items: center;
     flex: initial;
     flex-direction: column;
-    gap: 5px;
+    font-size: 0.9rem;
+    gap: 7px;
     justify-content: center;
-    min-height: 62px;
+    min-height: 66px;
     min-width: 0;
-    padding: 8px 4px;
+    padding: 10px 6px;
   }
   body.technician-page .tech-sidebar nav a span {
     flex: initial;
+    font-size: 0.82rem;
     line-height: 1.2;
     overflow-wrap: anywhere;
     text-align: center;
@@ -611,9 +613,10 @@ html[data-theme="dark"] .tech-mail.selected {
     margin-bottom: 8px;
   }
   .tech-sidebar .manager-sidebar-nav .workflow-tab {
-    font-size: 0.62rem;
+    font-size: 0.82rem;
     line-height: 1.2;
-    padding: 8px 4px;
+    min-height: 66px;
+    padding: 10px 6px;
     text-align: center;
   }
 }
