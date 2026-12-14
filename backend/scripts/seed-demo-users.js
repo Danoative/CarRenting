@@ -1,9 +1,15 @@
 const pool = require("../src/db");
 const { hashPassword } = require("../src/auth/password");
 
-const DEFAULT_DEMO_PASSWORD = "demo1234";
+const DEFAULT_ADMIN_PASSWORD = "demo_admin";
+const DEFAULT_CUSTOMER_PASSWORD = "demo_customer";
+const DEFAULT_DEMO_PASSWORD = "demo_password";
 
-function getDemoAccounts(demoPassword = process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD) {
+function getDemoAccounts({
+  adminPassword = process.env.DEMO_ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD,
+  customerPassword = process.env.DEMO_CUSTOMER_PASSWORD || DEFAULT_CUSTOMER_PASSWORD,
+  demoPassword = process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD,
+} = {}) {
   return [
     {
       id: "ADM-DEMO-001",
@@ -11,7 +17,7 @@ function getDemoAccounts(demoPassword = process.env.DEMO_PASSWORD || DEFAULT_DEM
       email: "admin@velora.test",
       phone: "+84 901 000 001",
       role: "ADMIN",
-      password: demoPassword,
+      password: adminPassword,
     },
     {
       id: "MGR-DEMO-001",
@@ -43,7 +49,7 @@ function getDemoAccounts(demoPassword = process.env.DEMO_PASSWORD || DEFAULT_DEM
       email: "demo@velora.test",
       phone: "+84 901 234 567",
       role: "USER",
-      password: demoPassword,
+      password: customerPassword,
     },
   ];
 }
@@ -52,16 +58,22 @@ async function seedDemoUsers({
   database = pool,
   hash = hashPassword,
   demoPassword = process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD,
-  accounts = getDemoAccounts(demoPassword),
+  adminPassword = process.env.DEMO_ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD,
+  customerPassword = process.env.DEMO_CUSTOMER_PASSWORD || DEFAULT_CUSTOMER_PASSWORD,
+  accounts = getDemoAccounts({ adminPassword, customerPassword, demoPassword }),
   log = console.log,
 } = {}) {
-  if (typeof demoPassword !== "string" || demoPassword.length < 8 || Buffer.byteLength(demoPassword, "utf8") > 72) {
-    throw new Error("DEMO_PASSWORD must be at least 8 characters and no more than 72 bytes.");
+  const passwords = new Map();
+  for (const account of accounts) {
+    const password = account.password;
+    if (typeof password !== "string" || password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
+      throw new Error("Demo passwords must be at least 8 characters and no more than 72 bytes.");
+    }
+    if (!passwords.has(password)) passwords.set(password, await hash(password));
   }
 
-  const passwordHash = await hash(demoPassword);
-
   for (const account of accounts) {
+    const passwordHash = passwords.get(account.password);
     const [existing] = await database.execute(
       "SELECT id, email, role FROM users WHERE email = ? OR id = ?",
       [account.email, account.id],
@@ -100,7 +112,7 @@ async function seedDemoUsers({
     log(`Created ${account.role} account ${account.email}.`);
   }
 
-  log("Demo account seed complete. Exact demo accounts use DEMO_PASSWORD.");
+  log("Demo account seed complete. Admin, customer, and other roles use their configured demo passwords.");
 }
 
 if (require.main === module) {

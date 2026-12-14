@@ -1,33 +1,18 @@
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
-
 function validateRentalWindow(start, end) {
-  // Require a timezone so the browser and server agree on the pickup time.
-  const hasTimezone = (value) =>
-    typeof value === "string" && /(?:Z|[+-]\d{2}:\d{2})$/i.test(value);
-
-  if (!hasTimezone(start) || !hasTimezone(end)) {
-    return { error: "Pickup and return times must include a timezone." };
-  }
-
-  const startMs = Date.parse(start);
-  const endMs = Date.parse(end);
-
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
-    return { error: "Pickup and return times must be valid dates." };
-  }
-
-  // A rental lasting exactly two hours is too short.
-  const durationMs = endMs - startMs;
-  if (durationMs <= 2 * HOUR_MS) {
-    return { error: "The rental must last longer than two hours." };
-  }
-
-  // Charge each started 24-hour period as one rental day.
+  const parseDate = (value) => {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
+  };
+  const startDate = parseDate(start);
+  const endDate = parseDate(end);
+  if (!startDate || !endDate) return { error: "Pickup and return dates must use YYYY-MM-DD." };
+  const durationDays = Math.round((endDate - startDate) / 86400000);
+  if (durationDays < 1) return { error: "Return date must be after the pickup date." };
   return {
-    startDate: new Date(startMs),
-    endDate: new Date(endMs),
-    billableDays: Math.ceil(durationMs / DAY_MS),
+    startDate,
+    endDate,
+    billableDays: durationDays,
   };
 }
 
@@ -115,6 +100,9 @@ function validateRentalPayload(body, user) {
 
   if (!paymentTimings.includes(body.paymentTiming)) {
     return { error: "Choose a supported payment timing." };
+  }
+  if (body.paymentTiming !== "Pay in advance" && body.paymentMethod !== "Cash") {
+    return { error: "Pay in person and pay after rent require Cash." };
   }
 
   // Reuse the pickup, return, and duration checks from step 1.

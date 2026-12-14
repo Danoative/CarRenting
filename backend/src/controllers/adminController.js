@@ -190,7 +190,7 @@ async function updateAdminRental(request, response, next) {
         error: "INVALID_RENTAL_WINDOW",
         message:
           rentalWindow.error ||
-          "Select a car and a rental window longer than two hours.",
+          "Select a car and a valid pickup and return date range.",
       });
   const connection = await pool.getConnection();
   try {
@@ -229,8 +229,8 @@ async function updateAdminRental(request, response, next) {
           message: "Choose an existing car that is not in maintenance.",
         });
     }
-    const sqlStart = startDate.toISOString().slice(0, 19).replace("T", " ");
-    const sqlEnd = endDate.toISOString().slice(0, 19).replace("T", " ");
+    const sqlStart = startDate.toISOString().slice(0, 10);
+    const sqlEnd = endDate.toISOString().slice(0, 10);
     const [conflicts] = await connection.execute(
       "SELECT id FROM rentals WHERE car_id = ? AND id <> ? AND status IN ('Waiting', 'Picked up') AND rental_start < ? AND rental_end > ? LIMIT 1 FOR UPDATE",
       [carId, rental.id, sqlEnd, sqlStart],

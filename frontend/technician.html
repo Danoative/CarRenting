@@ -23,11 +23,7 @@
         ><a id="technician-progress-tab" href="#technician-reports-panel" role="tab" aria-selected="false" aria-controls="technician-reports-panel" data-technician-tab="In progress" tabindex="-1"><span>In progress</span><b>0</b></a
         ><a id="technician-completed-tab" href="#technician-reports-panel" role="tab" aria-selected="false" aria-controls="technician-reports-panel" data-technician-tab="Completed" tabindex="-1"><span>Completed</span></a>
       </nav>
-      <div class="tech-sidebar-bottom">
-        <span class="tech-avatar">DK</span
-        ><span><strong>Duc Khoa</strong><small>Workshop technician</small></span
-        ><button aria-label="Account menu">···</button>
-      </div>
+      <div class="tech-sidebar-bottom"></div>
     </aside>
     <main class="tech-main">
       <header class="topbar technician-topbar">
@@ -50,7 +46,7 @@
           <div class="tech-inbox-head">
             <div>
               <h2>Reports</h2>
-              <span>6 items need review</span>
+              <span>Loading reports�</span>
             </div>
             <select>
               <option>All reports</option>
@@ -58,121 +54,9 @@
               <option>Repair needed</option>
             </select>
           </div>
-          <div class="tech-mail-list">
-            <button class="tech-mail selected">
-              <span class="mail-priority"></span
-              ><span class="mail-car car-coral">🚘</span
-              ><span class="mail-copy"
-                ><strong>Missing rear-view mirror</strong
-                ><small>Staff · Linh Nguyen</small
-                ><span>Honda City RS · CAR-003 · Parking A8</span></span
-              ><span class="mail-time"
-                ><b>10:42</b
-                ><small class="mail-tag missing">Missing parts</small></span
-              >
-            </button>
-            <button class="tech-mail unread">
-              <span class="mail-priority"></span
-              ><span class="mail-car car-sage">🚘</span
-              ><span class="mail-copy"
-                ><strong>Front bumper scratch</strong
-                ><small>Staff · Minh Pham</small
-                ><span>Toyota Corolla Cross · CAR-001 · Parking A12</span></span
-              ><span class="mail-time"
-                ><b>09:18</b
-                ><small class="mail-tag repair">Repair needed</small></span
-              >
-            </button>
-            <button class="tech-mail">
-              <span class="mail-priority"></span
-              ><span class="mail-car car-gold">🚘</span
-              ><span class="mail-copy"
-                ><strong>Floor mat missing</strong
-                ><small>Staff · Linh Nguyen</small
-                ><span>Mazda CX-5 Premium · CAR-002 · Parking A4</span></span
-              ><span class="mail-time"
-                ><b>Yesterday</b
-                ><small class="mail-tag missing">Missing parts</small></span
-              >
-            </button>
-            <button class="tech-mail">
-              <span class="mail-priority"></span
-              ><span class="mail-car car-ocean">🚘</span
-              ><span class="mail-copy"
-                ><strong>Unusual engine sound</strong
-                ><small>Staff · Bao Nguyen</small
-                ><span>VinFast VF 8 · CAR-005 · Parking A15</span></span
-              ><span class="mail-time"
-                ><b>Yesterday</b
-                ><small class="mail-tag repair">Repair needed</small></span
-              >
-            </button>
-            <button class="tech-mail">
-              <span class="mail-priority"></span
-              ><span class="mail-car car-violet">🚘</span
-              ><span class="mail-copy"
-                ><strong>Passenger door handle loose</strong
-                ><small>Staff · Minh Pham</small
-                ><span
-                  >Kia Carnival Signature · CAR-004 · Parking A3</span
-                ></span
-              ><span class="mail-time"
-                ><b>Dec 07</b
-                ><small class="mail-tag repair">Repair needed</small></span
-              >
-            </button>
-          </div>
+          <div class="tech-mail-list"></div>
         </section>
-        <article class="tech-message">
-          <div class="message-actions">
-            <button>←</button><span>Report 1 of 6</span><button>···</button>
-          </div>
-          <div class="message-heading">
-            <span class="mail-tag missing">Missing parts</span>
-            <h2>Missing rear-view mirror</h2>
-            <p>Honda City RS · CAR-003</p>
-          </div>
-          <div class="message-sender">
-            <span class="row-avatar sage">LN</span>
-            <div>
-              <strong>Linh Nguyen <small>· Staff</small></strong
-              ><span>Today at 10:42 AM · Return inspection</span>
-            </div>
-            <button>Reply</button>
-          </div>
-          <div class="message-body">
-            <p>Hi workshop,</p>
-            <p>
-              The customer returned the vehicle this morning. During the
-              walk-around, I noticed the interior rear-view mirror is missing.
-              The windshield mount is still in place.
-            </p>
-            <p>
-              Please inspect the vehicle and replace the mirror before it goes
-              back into the available fleet.
-            </p>
-            <div class="message-vehicle">
-              <span>🚘</span>
-              <div>
-                <small>Vehicle</small><strong>Honda City RS</strong
-                ><span>CAR-003 · Plate 30L-118.42</span>
-              </div>
-              <div>
-                <small>Current location</small><strong>Parking A8</strong>
-              </div>
-            </div>
-          </div>
-          <div class="message-footer">
-            <label
-              >Update work status<select>
-                <option>Needs inspection</option>
-                <option>In progress</option>
-                <option>Waiting for parts</option>
-                <option>Ready for fleet</option>
-              </select></label
-            ><button class="button">Save update</button>
-          </div>
-        </article>
+        <article class="tech-message"><p>Select a report from the inbox.</p></article>
       </div>
     </main>
     <script type="module" src="/technician.js"></script>

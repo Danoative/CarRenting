@@ -453,6 +453,32 @@ html[data-theme="dark"] .staff-search input {
     width: 100%;
   }
 }
+@media (max-width: 1180px) {
+  .staff-topbar { flex-wrap: wrap; gap: 16px; }
+  .staff-topbar .mobile-menu {
+    align-items: center;
+    background: var(--paper-deep);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    height: 46px;
+    justify-content: center;
+    width: 46px;
+  }
+  .staff-topbar .workflow-nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: 3px;
+    order: 5;
+    padding: 12px 0 2px;
+  }
+  .staff-topbar .workflow-nav.is-open { display: flex; }
+  .staff-topbar .workflow-nav a { border-radius: 10px; min-height: 48px; padding: 10px 14px; }
+}
 
 @media (max-width: 680px) {
   .staff-section-nav {
