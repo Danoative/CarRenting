@@ -1,10 +1,12 @@
 const express = require("express");
 const { requireSession } = require("../middleware/requireSession");
 const { requireRole } = require("../middleware/requireRole");
-const { listStaffRentals, listMaintenanceReports, createMaintenanceReport, updateMaintenanceReport } = require("../controllers/staffController");
+const { listStaffRentals, confirmStaffPayment, updateStaffPaymentMethod, listMaintenanceReports, createMaintenanceReport, updateMaintenanceReport } = require("../controllers/staffController");
 const router = express.Router();
 router.use(requireSession);
 router.get("/rentals", requireRole("STAFF", "MANAGER", "ADMIN"), listStaffRentals);
+router.post("/rentals/:id/payment", requireRole("STAFF", "MANAGER", "ADMIN"), confirmStaffPayment);
+router.patch("/rentals/:id/payment", requireRole("STAFF", "MANAGER", "ADMIN"), updateStaffPaymentMethod);
 router.get("/maintenance", requireRole("TECHNICIAN", "MANAGER", "ADMIN"), listMaintenanceReports);
 router.post("/maintenance", requireRole("STAFF", "MANAGER", "ADMIN"), createMaintenanceReport);
 router.patch("/maintenance/:id", requireRole("TECHNICIAN", "MANAGER", "ADMIN"), updateMaintenanceReport);

@@ -117,8 +117,8 @@ async function confirmRentalPickup(request, response, next) {
     );
     const [result] = await pool.execute(
       `UPDATE rentals
-       SET pickup_confirmed_at = COALESCE(pickup_confirmed_at, UTC_TIMESTAMP())
-       WHERE id = ? AND status = 'Confirmed'
+       SET pickup_confirmed_at = COALESCE(pickup_confirmed_at, UTC_TIMESTAMP()), status = 'Picked up'
+       WHERE id = ? AND status = 'Waiting'
          ${staffAction ? "" : "AND user_id = ?"}`,
       staffAction
         ? [request.params.id]
@@ -128,7 +128,7 @@ async function confirmRentalPickup(request, response, next) {
     if (!result.affectedRows) {
       const [rows] = await pool.execute(
         `SELECT pickup_confirmed_at FROM rentals
-         WHERE id = ? AND status = 'Confirmed'
+         WHERE id = ? AND status IN ('Waiting', 'Picked up')
            ${staffAction ? "" : "AND user_id = ?"}`,
         staffAction
           ? [request.params.id]
@@ -181,7 +181,7 @@ async function confirmRentalReturn(request, response, next) {
       });
     }
 
-    if (rental.status !== "Confirmed") {
+    if (!['Picked up'].includes(rental.status)) {
       await connection.rollback();
       return response.status(409).json({
         error: "RENTAL_NOT_ACTIVE",
@@ -199,7 +199,7 @@ async function confirmRentalReturn(request, response, next) {
 
     await connection.execute(
       `UPDATE rentals
-       SET status = 'Completed', returned_confirmed_at = UTC_TIMESTAMP()
+       SET status = 'Finished', returned_confirmed_at = UTC_TIMESTAMP()
        WHERE id = ?`,
       [rental.id],
     );
@@ -209,12 +209,12 @@ async function confirmRentalReturn(request, response, next) {
        WHERE id = ? AND status = 'RENTED'
          AND NOT EXISTS (
            SELECT 1 FROM rentals
-           WHERE car_id = ? AND status = 'Confirmed'
+           WHERE car_id = ? AND status IN ('Waiting', 'Picked up')
          )`,
       [rental.car_id, rental.car_id],
     );
     await connection.commit();
-    return response.status(200).json({ id: rental.id, status: "Completed" });
+    return response.status(200).json({ id: rental.id, status: "Finished" });
   } catch (error) {
     await connection.rollback();
     return next(error);

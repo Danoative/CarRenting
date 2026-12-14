@@ -82,6 +82,8 @@ export const api = {
   async confirmRentalReturn(id) { return request(`/rentals/${encodeURIComponent(id)}/return`, { method: "POST" }); },
   async confirmRentalPickup(id) { return request(`/rentals/${encodeURIComponent(id)}/pickup`, { method: "POST" }); },
   async getStaffRentals() { return request("/staff/rentals"); },
+  async confirmStaffPayment(rentalId) { return request(`/staff/rentals/${encodeURIComponent(rentalId)}/payment`, { method:"POST" }); },
+  async updateStaffPaymentMethod(rentalId, method) { return request(`/staff/rentals/${encodeURIComponent(rentalId)}/payment`, { method:"PATCH", body:{ method } }); },
   async createMaintenanceReport(report) { return request("/staff/maintenance", { method: "POST", body: report }); },
   async createTechnicianRepairRequest(report) { return request("/technician/maintenance", { method: "POST", body: report }); },
   async getMaintenanceReports() { return request("/technician/maintenance"); },

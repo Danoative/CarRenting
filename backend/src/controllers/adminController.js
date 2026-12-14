@@ -206,7 +206,7 @@ async function updateAdminRental(request, response, next) {
         .status(404)
         .json({ error: "RENTAL_NOT_FOUND", message: "Reservation not found." });
     }
-    if (rental.status !== "Confirmed") {
+    if (!["Waiting", "Picked up"].includes(rental.status)) {
       await connection.rollback();
       return response
         .status(409)
@@ -232,7 +232,7 @@ async function updateAdminRental(request, response, next) {
     const sqlStart = startDate.toISOString().slice(0, 19).replace("T", " ");
     const sqlEnd = endDate.toISOString().slice(0, 19).replace("T", " ");
     const [conflicts] = await connection.execute(
-      "SELECT id FROM rentals WHERE car_id = ? AND id <> ? AND status = 'Confirmed' AND rental_start < ? AND rental_end > ? LIMIT 1 FOR UPDATE",
+      "SELECT id FROM rentals WHERE car_id = ? AND id <> ? AND status IN ('Waiting', 'Picked up') AND rental_start < ? AND rental_end > ? LIMIT 1 FOR UPDATE",
       [carId, rental.id, sqlEnd, sqlStart],
     );
     if (conflicts.length) {
@@ -297,7 +297,7 @@ async function updateAdminRental(request, response, next) {
 async function cancelAdminRental(request, response, next) {
   try {
     const [result] = await pool.execute(
-      "UPDATE rentals SET status = 'Cancelled' WHERE id = ? AND status = 'Confirmed'",
+      "UPDATE rentals SET status = 'Cancelled' WHERE id = ? AND status IN ('Waiting', 'Picked up')",
       [request.params.id],
     );
     if (!result.affectedRows)
@@ -420,7 +420,7 @@ async function patchAdminCar(request, response, next) {
       });
   try {
     const [active] = await pool.execute(
-      "SELECT id FROM rentals WHERE car_id = ? AND status = 'Confirmed' LIMIT 1",
+      "SELECT id FROM rentals WHERE car_id = ? AND status IN ('Waiting', 'Picked up') LIMIT 1",
       [request.params.id],
     );
     if (status !== "RENTED" && active.length)
@@ -514,7 +514,7 @@ async function patchAdminTransaction(request, response, next) {
   if (status === "Paid" && method === undefined && amount === undefined) {
     try {
       const [result] = await pool.execute(
-        `UPDATE transactions t JOIN rentals r ON r.id = t.rental_id SET t.status = 'Paid' WHERE t.id = ? AND t.status = 'Pending' AND r.payment_timing = 'Pay in person'`,
+        `UPDATE transactions t JOIN rentals r ON r.id = t.rental_id SET t.status = 'Paid' WHERE t.id = ? AND t.status IN ('Pending', 'Unpaid') AND r.payment_timing IN ('Pay in person', 'Pay after rent')`,
         [request.params.id],
       );
       if (!result.affectedRows)
@@ -522,7 +522,7 @@ async function patchAdminTransaction(request, response, next) {
           .status(409)
           .json({
             error: "PAYMENT_NOT_CONFIRMABLE",
-            message: "Only pending in-person payments can be confirmed.",
+            message: "Only pending or unpaid deferred payments can be confirmed.",
           });
       return response
         .status(200)
@@ -593,7 +593,7 @@ async function getAdminRentals(request, response, next) {
       typeof carId !== "string" ||
       (carId !== "ALL" && (!carId.trim() || carId.trim().length > 12)) ||
       typeof status !== "string" ||
-      !["ALL", "Confirmed", "Cancelled", "Completed"].includes(status) ||
+      !["ALL", "Waiting", "Picked up", "Finished", "Cancelled"].includes(status) ||
       typeof carStatus !== "string" ||
       !["ALL", "AVAILABLE", "RENTED", "MAINTENANCE"].includes(carStatus)
     ) {

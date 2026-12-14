@@ -149,7 +149,7 @@ try {
     const initialManagerTab = managerTabs.find((tab) => tab.getAttribute("aria-selected") === "true") || managerTabs[0];
     if (initialManagerTab) selectManagerTab(initialManagerTab.dataset.managerTab);
     const initials = user.name?.trim().split(/\s+/).map((part) => part[0]).slice(-2).join("").toUpperCase() || "V";
-    document.querySelector(".tech-sidebar-bottom").innerHTML = `<span class="tech-avatar" aria-hidden="true">${esc(initials)}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
+    document.querySelector(".tech-sidebar-bottom").innerHTML = `<span class="tech-avatar" aria-hidden="true">${esc(user.role.slice(0, 1))}</span><span><strong>${esc(user.role)}</strong></span>`;
     const topbarThemeToggle = document.querySelector(".theme-toggle");
     const topbar = topbarThemeToggle?.closest(".topbar") || topbarThemeToggle?.parentElement;
     let topbarUser = topbar?.querySelector(".workflow-user");

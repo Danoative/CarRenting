@@ -8,6 +8,8 @@
     <file url="file://$PROJECT_DIR$/backend/migrations/005_rental_pickup_return_areas.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/backend/reset-database.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/backend/schema.sql" dialect="MySQL" />
+    <file url="file://$PROJECT_DIR$/backend/scripts/seed-demo-users.js" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/backend/seed-cars.sql" dialect="MySQL" />
+    <file url="PROJECT" dialect="MySQL" />
   </component>
 </project>
