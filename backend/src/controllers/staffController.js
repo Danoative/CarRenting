@@ -36,11 +36,10 @@ async function confirmStaffPayment(request, response, next) {
       `UPDATE transactions t JOIN rentals r ON r.id=t.rental_id
        SET t.status='Paid'
        WHERE r.id=? AND t.status IN ('Pending','Unpaid')
-         AND r.payment_timing IN ('Pay in person', 'Pay after rent')
-         AND r.payment_method='Cash'`,
+         AND r.payment_timing IN ('Pay in person', 'Pay after rent')`,
       [request.params.id],
     );
-    if (!result.affectedRows) return response.status(409).json({ error:"PAYMENT_NOT_CONFIRMABLE", message:"Only pending or unpaid deferred payments can be confirmed by staff." });
+    if (!result.affectedRows) return response.status(409).json({ error:"PAYMENT_NOT_CONFIRMABLE", message:"Only pending or unpaid pay-in-person or pay-after-rent transactions can be confirmed." });
     response.json({ rentalId:request.params.id, status:"Paid" });
   } catch (error) { next(error); }
 }
@@ -49,8 +48,8 @@ async function updateStaffPaymentMethod(request, response, next) {
   const { method } = request.body ?? {};
   if (!["Cash", "Mobile Banking", "Credit Card"].includes(method)) return response.status(422).json({ error:"INVALID_PAYMENT_METHOD", message:"Choose Cash, Mobile Banking, or Credit Card." });
   try {
-    const [result] = await pool.execute(`UPDATE transactions t JOIN rentals r ON r.id=t.rental_id SET t.payment_method=?, r.payment_method=? WHERE r.id=? AND r.payment_timing IN ('Pay in person','Pay after rent') AND t.status='Pending'`, [method, method, request.params.id]);
-    if (!result.affectedRows) return response.status(409).json({ error:"PAYMENT_METHOD_LOCKED", message:"Only pending in-person or after-rent payments can be changed." });
+    const [result] = await pool.execute(`UPDATE transactions t JOIN rentals r ON r.id=t.rental_id SET t.payment_method=?, r.payment_method=? WHERE r.id=? AND r.payment_timing IN ('Pay in person','Pay after rent') AND t.status IN ('Pending','Unpaid')`, [method, method, request.params.id]);
+    if (!result.affectedRows) return response.status(409).json({ error:"PAYMENT_METHOD_LOCKED", message:"Only pending or unpaid in-person or after-rent payments can be changed." });
     response.json({ rentalId:request.params.id, method });
   } catch (error) { next(error); }
 }

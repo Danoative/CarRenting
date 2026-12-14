@@ -1409,8 +1409,8 @@ function adminPanel(data, tab) {
                 </td>
                 <td>${formatDate(transaction.createdAt, true)}</td>
                 <td>
-                  ${["Pending", "Unpaid"].includes(transaction.status) && ["Pay in person", "Pay after rent"].includes(transaction.paymentTiming)
-        ? `<button class="button button-small" data-action="confirm-in-person-payment" data-transaction-id="${escapeHtml(transaction.id)}">Confirm paid</button>`
+                  ${["Pending", "Unpaid"].includes(transaction.status)
+        ? `<button class="button button-small" data-action="confirm-in-person-payment" data-transaction-id="${escapeHtml(transaction.id)}">Mark paid</button>`
         : ""}
                   <button class="button button-small button-outline" data-action="edit-admin-transaction" data-transaction-id="${escapeHtml(transaction.id)}">Edit</button>
                 </td>
@@ -1890,7 +1890,7 @@ function bindGlobalEvents() {
     }
     if (
         name === "confirm-in-person-payment" &&
-        window.confirm("Confirm that the customer paid in person?")
+        window.confirm("Mark this transaction as paid for prototype testing?")
     ) {
       try {
         await api.updateAdminTransaction(action.dataset.transactionId, {

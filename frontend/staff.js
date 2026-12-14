@@ -125,7 +125,7 @@ function renderDetails() {
   }
   const confirmPayment = panel.querySelector("[data-confirm-payment]");
   confirmPayment?.addEventListener("click", async () => {
-    if (!confirm("Confirm that the customer paid in cash?")) return;
+    if (!confirm(`Confirm that the customer paid by ${selected.paymentMethod}?`)) return;
     try { await api.confirmStaffPayment(selected.id); await load(); message("Payment confirmed as paid."); }
     catch (error) { message(error.message, true); }
   });
