@@ -1795,38 +1795,49 @@ function bindGlobalEvents() {
             transmission: "Automatic",
           };
       if (!car) return;
+      const parkingOptions = Array.from({ length: 20 }, (_, index) => `A${index + 1}`)
+        .map((area) => `<option value="${area}" ${car.area === area ? "selected" : ""}>${area}</option>`)
+        .join("");
       renderModal(
           editing ? "Edit car" : "Add a car",
-          `<form id="admin-car-form" data-car-id="${escapeHtml(car.id)}" data-editing="${editing}" class="stack-form" novalidate><label>Car ID<input name="id" value="${escapeHtml(car.id)}" ${editing ? "readonly" : "required"} maxlength="12" /></label><label>Model<input name="model" required maxlength="120" value="${escapeHtml(car.model)}" /></label><label>Type<input name="type" required maxlength="50" value="${escapeHtml(car.type)}" /></label><label>License plate<input name="plate" required maxlength="20" value="${escapeHtml(car.plate)}" /></label><label>Parking area<select name="area">${Array.from(
-              { length: 20 },
-              (_, index) => `
-                        A$ {
-                            index + 1
-                        }
-                        `,
-          )
-              .map(
-                  (area) =>
-                      ` < option value = "${area}"
-                        $ {
-                            car.area === area ? "selected" : ""
-                        } > $ {
-                            area
-                        } < /option>`,
-              )
-              .join(
-                  "",
-              )
-          } < /select></label > < label > Availability < select name = "status" > < option value = "AVAILABLE"
-            $ {
-                car.status === "AVAILABLE" ? "selected" : ""
-            } > Available < /option><option value="RENTED" ${car.status === "RENTED" ? "selected" : ""}>Rented</option > < option value = "MAINTENANCE"
-            $ {
-                car.status === "MAINTENANCE" ? "selected" : ""
-            } > Maintenance < /option></select > < /label><label>Daily rate<input name="rate" type="number" min="1" required value="${car.rate}" / > < /label><label>Seats<input name="seats" type="number" min="1" max="255" required value="${car.seats}" / > < /label><label>Fuel<input name="fuel" required maxlength="30" value="${escapeHtml(car.fuel)}" / > < /label><label>Transmission<input name="transmission" required maxlength="30" value="${escapeHtml(car.transmission)}" / > < /label><p class="form-error" id="admin-car-error" role="alert" hidden></p > < button class = "button"
-            type = "submit" > $ {
-                editing ? "Save car" : "Add car"
-            } < /button></form > `,
+          `<form id="admin-car-form" data-car-id="${escapeHtml(car.id)}" data-editing="${editing}" class="stack-form">
+            <label>Car ID
+              <input name="id" value="${escapeHtml(car.id)}" ${editing ? "readonly" : "required"} maxlength="12" />
+            </label>
+            <label>Model
+              <input name="model" required maxlength="120" value="${escapeHtml(car.model)}" />
+            </label>
+            <label>Type
+              <input name="type" required maxlength="50" value="${escapeHtml(car.type)}" />
+            </label>
+            <label>License plate
+              <input name="plate" required maxlength="20" value="${escapeHtml(car.plate)}" />
+            </label>
+            <label>Parking area
+              <select name="area" required>${parkingOptions}</select>
+            </label>
+            <label>Availability
+              <select name="status" required>
+                <option value="AVAILABLE" ${car.status === "AVAILABLE" ? "selected" : ""}>Available</option>
+                <option value="RENTED" ${car.status === "RENTED" ? "selected" : ""}>Rented</option>
+                <option value="MAINTENANCE" ${car.status === "MAINTENANCE" ? "selected" : ""}>Maintenance</option>
+              </select>
+            </label>
+            <label>Daily rate
+              <input name="rate" type="number" min="1" step="1" required value="${escapeHtml(car.rate)}" />
+            </label>
+            <label>Seats
+              <input name="seats" type="number" min="1" max="255" step="1" required value="${escapeHtml(car.seats)}" />
+            </label>
+            <label>Fuel
+              <input name="fuel" required maxlength="30" value="${escapeHtml(car.fuel)}" />
+            </label>
+            <label>Transmission
+              <input name="transmission" required maxlength="30" value="${escapeHtml(car.transmission)}" />
+            </label>
+            <p class="form-error" id="admin-car-error" role="alert" hidden></p>
+            <button class="button" type="submit">${editing ? "Save car" : "Add car"}</button>
+          </form>`,
       );
       const carForm = modalRoot.querySelector("#admin-car-form");
       carForm?.addEventListener("submit", (submitEvent) => {
