@@ -274,15 +274,6 @@ function renderHome() {
               Explore the fleet <span>↗</span>
             </a>
           </div>
-          <div class="hero-proof">
-            <span class="proof-avatars">
-              <i>MA</i><i>LT</i><i>QH</i><b>+2k</b>
-            </span>
-            <span>
-              Trusted by thoughtful travelers<br />
-              <strong>4.9 / 5 member rating</strong>
-            </span>
-          </div>
         </div>
         <div class="hero-art">
           <div class="hero-orbit orbit-one"></div>
