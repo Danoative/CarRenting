@@ -77,16 +77,36 @@ async function listTechnicianReports(request, response, next) {
 
 async function createMaintenanceReport(request, response, next) {
   const { rentalId, carId, issueType, notes } = request.body ?? {};
-  const directTechnicianRequest = ["TECHNICIAN", "ADMIN"].includes(request.session.role) && !rentalId && typeof carId === "string";
-  if ((!directTechnicianRequest && typeof rentalId !== "string") || !["Missing parts", "Repair needed", "Other", "Clean"].includes(issueType) || typeof notes !== "string" || !notes.trim() || notes.trim().length > 2000) {
-    return response.status(422).json({ error:"INVALID_REPORT", message:"Choose an issue type and enter notes (up to 2,000 characters)." });
+  const directTechnicianRequest = ["TECHNICIAN", "MANAGER", "ADMIN"].includes(request.session.role) && !rentalId && typeof carId === "string";
+  if (!directTechnicianRequest && typeof rentalId !== "string") {
+    return response.status(422).json({ error:"INVALID_REPORT", message:"Select a registered car or provide a reservation." });
+  }
+  if (!["Missing parts", "Repair needed", "Other", "Clean"].includes(issueType)) {
+    return response.status(422).json({ error:"INVALID_REPORT", message:"Choose one of the listed issue types." });
+  }
+  if (typeof notes !== "string" || !notes.trim() || notes.trim().length > 2000) {
+    return response.status(422).json({ error:"INVALID_REPORT", message:"Enter notes in 1 to 2,000 characters." });
   }
   try {
     let targetCarId = carId;
     if (rentalId) {
-      const [rentals] = await pool.execute("SELECT id, car_id, status FROM rentals WHERE id=?", [rentalId]);
+      const [rentals] = await pool.execute("SELECT id, car_id, status, pickup_confirmed_at, returned_confirmed_at FROM rentals WHERE id=?", [rentalId]);
       const rental = rentals[0];
-      if (!rental || rental.status !== "Completed") return response.status(409).json({ error:"RETURN_NOT_CONFIRMED", message:"Confirm the vehicle return before sending a maintenance report." });
+      let returnWasConfirmed = rental && rental.status !== "Cancelled" &&
+        (Boolean(rental.returned_confirmed_at) || ["Finished", "Completed"].includes(rental.status));
+      // The Staff form's explicit "Confirm return and send report" action is
+      // itself a return confirmation. Persist it here as a fallback if the
+      // separate return request did not update the reservation first.
+      if (!returnWasConfirmed && rental?.status === "Picked up" && rental.pickup_confirmed_at) {
+        const [result] = await pool.execute(
+          `UPDATE rentals
+           SET status = 'Finished', returned_confirmed_at = COALESCE(returned_confirmed_at, UTC_TIMESTAMP())
+           WHERE id = ? AND status = 'Picked up' AND pickup_confirmed_at IS NOT NULL`,
+          [rentalId],
+        );
+        returnWasConfirmed = result.affectedRows > 0;
+      }
+      if (!returnWasConfirmed) return response.status(409).json({ error:"RETURN_NOT_CONFIRMED", message:"Confirm the vehicle return before sending a maintenance report." });
       targetCarId = rental.car_id;
     } else if (!directTechnicianRequest || typeof targetCarId !== "string") {
       return response.status(422).json({ error:"INVALID_REPORT", message:"Select a registered car for this repair request." });
