@@ -27,7 +27,7 @@ function selectManagerTab(tabName) {
   const operationsNav = document.querySelector('.tech-sidebar a[href="#all"]')?.closest("nav");
   if (operationsNav) operationsNav.hidden = tabName !== "operations";
 }
-function shown() { return reports.filter((r) => (filter === "All statuses" || r.status === filter) && (scope === "All" || (scope === "Staff reports" && r.staff_role === "STAFF") || (scope === "Technician work" && r.status !== "Pending manager approval" && r.status !== "Rejected"))); }
+function shown() { return reports.filter((r) => (filter === "All statuses" || r.status === filter) && (scope === "All" || (scope === "Technician work" && r.status !== "Pending manager approval" && r.status !== "Rejected"))); }
 function updateSidebarNotifications() {
   const managerTabs = [...document.querySelectorAll("[data-manager-tab]")];
   const feedbackTab = managerTabs.find((tab) => /feedback/i.test(tab.textContent));
@@ -38,7 +38,7 @@ function updateSidebarNotifications() {
 function render() {
   const items = shown();
   document.querySelector(".tech-inbox-head span").textContent = `${items.length} issues · ${reports.filter((r) => r.status !== "Ready for fleet").length} open`;
-  document.querySelectorAll(".tech-sidebar nav b").forEach((badge, i) => badge.textContent = String([reports.length, reports.filter((r) => r.staff_role === "STAFF").length, reports.filter((r) => r.status !== "Pending manager approval" && r.status !== "Rejected").length][i]));
+  document.querySelectorAll(".tech-sidebar nav b").forEach((badge, i) => badge.textContent = String([reports.length, reports.filter((r) => r.status !== "Pending manager approval" && r.status !== "Rejected").length][i]));
   document.querySelector(".tech-mail-list").innerHTML = items.map((r) => `<button class="tech-mail ${selected?.id === r.id ? "selected" : ""}" data-report="${r.id}"><span class="mail-priority"></span><span class="mail-car car-sage">🚘</span><span class="mail-copy"><strong>${esc(r.notes.slice(0, 46))}</strong><small>${esc(r.staff_role)} · ${esc(r.staff_name)}</small><span>${esc(r.car_model)} · ${esc(r.car_id)} · ${esc(r.issue_type)}</span></span><span class="mail-time"><small class="mail-tag ${r.issue_type === "Missing parts" ? "missing" : "repair"}">${esc(r.status)}</small></span></button>`).join("") || "<p class='tech-empty'>No reports for this status.</p>";
   document.querySelector(".feedback-count").textContent = `${feedbackReports.filter((report) => report.status !== "Resolved").length} open · ${feedbackReports.length} total`;
   document.querySelector(".customer-feedback-list").innerHTML = renderFeedbackQueue(feedbackReports);
@@ -112,7 +112,7 @@ async function updateInternalReportStatus(id, status) {
 try {
   const user = await api.loadCurrentUser();
   if (!user) location.replace("/login"); else if (!["MANAGER", "ADMIN"].includes(user.role)) location.replace("/homepage"); else {
-    document.querySelector('.tech-sidebar nav a[href="#staff"] span').textContent = "Staff maintenance";
+    document.querySelector('.tech-sidebar nav a[href="#staff"]')?.remove();
     const managerSectionNav = document.querySelector(".manager-workflow-tabs");
     if (managerSectionNav) {
       managerSectionNav.classList.add("manager-sidebar-nav");
@@ -133,7 +133,7 @@ try {
       if (panel && !panel.id) panel.id = `manager-${tab.dataset.managerTab}-panel`;
     });
     document.querySelectorAll(".tech-sidebar nav a").forEach((link) => {
-      const icon = link.getAttribute("href") === "#staff" ? "report" : link.getAttribute("href") === "#tech" ? "maintenance" : "inbox";
+      const icon = link.getAttribute("href") === "#technician" ? "maintenance" : "inbox";
       setSidebarIcon(link, icon);
     });
     managerTabs.forEach((tab, index) => {
@@ -168,7 +168,8 @@ try {
     applyTheme(localStorage.getItem("velora-theme") === "dark");
     themeToggle.addEventListener("click", () => { const dark = document.documentElement.dataset.theme !== "dark"; localStorage.setItem("velora-theme", dark ? "dark" : "light"); applyTheme(dark); });
     document.querySelector(".tech-inbox-head select").addEventListener("change", (e) => { filter = e.target.value; render(); });
-    document.querySelectorAll(".tech-sidebar nav a").forEach((a, i) => a.addEventListener("click", (e) => { e.preventDefault(); scope = ["All", "Staff reports", "Technician work"][i]; document.querySelectorAll(".tech-sidebar nav a").forEach((x) => x.classList.remove("active")); a.classList.add("active"); render(); }));
+    document.querySelector(".tech-inbox-head select").insertAdjacentHTML("beforeend", "<option>Other</option><option>Clean</option>");
+    document.querySelectorAll(".tech-sidebar nav a").forEach((a, i) => a.addEventListener("click", (e) => { e.preventDefault(); scope = ["All", "Technician work"][i]; document.querySelectorAll(".tech-sidebar nav a").forEach((x) => x.classList.remove("active")); a.classList.add("active"); render(); }));
     bindFeedbackQueue(updateCustomerFeedback, replyToCustomerFeedback);
     bindStaffReportQueue(replyToInternalReport, updateInternalReportStatus);
     await load();

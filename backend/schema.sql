@@ -100,7 +100,7 @@ CREATE TABLE maintenance_reports (
   rental_id CHAR(12) NULL,
   car_id CHAR(12) NOT NULL,
   staff_id CHAR(12) NOT NULL,
-  issue_type ENUM('Missing parts', 'Repair needed') NOT NULL,
+  issue_type ENUM('Missing parts', 'Repair needed', 'Other', 'Clean') NOT NULL,
   notes VARCHAR(2000) NOT NULL,
   status ENUM('Pending manager approval', 'Needs inspection', 'In progress', 'Waiting for parts', 'Ready for fleet', 'Rejected') NOT NULL DEFAULT 'Pending manager approval',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -511,7 +511,7 @@ html[data-theme="dark"] .tech-mail.selected {
 .registered-cars-list strong { font-size: .68rem; }.registered-cars-list span { color: var(--ink-soft); font-size: .6rem; flex: 1; }
 .registered-cars-list .status-pill { font-size: .5rem; }
 .direct-repair { border-top: 1px solid var(--line); display: grid; gap: 10px; grid-template-columns: 1fr 1fr; padding: 15px 18px; }
-.direct-repair[hidden] { display: none; }.direct-repair label { color: var(--ink); font-size: .65rem; }.direct-repair select, .direct-repair textarea { display: block; margin-top: 5px; }.direct-repair label:nth-child(3) { grid-column: 1 / -1; }.direct-repair button { justify-self: start; }
+.direct-repair[hidden] { display: none; }.direct-repair label { color: var(--ink); font-size: .65rem; }.direct-repair select, .direct-repair textarea { display: block; margin-top: 5px; }.direct-repair textarea { min-height: 130px; resize: vertical; }.direct-repair label:nth-child(3) { grid-column: 1 / -1; }.direct-repair button { justify-self: start; }
 @media (max-width: 680px) { .registered-cars-list { grid-template-columns: 1fr; }.registered-cars-list > div { flex-wrap: wrap; }.direct-repair { grid-template-columns: 1fr; }.direct-repair label:nth-child(3) { grid-column: auto; } }
 
 .workflow-toast { align-items: center; background: var(--teal); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); color: white; display: flex; gap: 18px; justify-content: space-between; max-width: min(520px, calc(100vw - 32px)); padding: 15px 18px; position: fixed; right: 20px; top: 18px; z-index: 1000; }

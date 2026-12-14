@@ -391,6 +391,7 @@ html[data-theme="dark"] .staff-search input {
   color: var(--ink);
 }
 .maintenance-box textarea {
+  min-height: 130px;
   resize: vertical;
 }
 .maintenance-box .button {

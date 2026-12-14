@@ -78,7 +78,7 @@ async function listTechnicianReports(request, response, next) {
 async function createMaintenanceReport(request, response, next) {
   const { rentalId, carId, issueType, notes } = request.body ?? {};
   const directTechnicianRequest = ["TECHNICIAN", "ADMIN"].includes(request.session.role) && !rentalId && typeof carId === "string";
-  if ((!directTechnicianRequest && typeof rentalId !== "string") || !["Missing parts", "Repair needed"].includes(issueType) || typeof notes !== "string" || !notes.trim() || notes.trim().length > 2000) {
+  if ((!directTechnicianRequest && typeof rentalId !== "string") || !["Missing parts", "Repair needed", "Other", "Clean"].includes(issueType) || typeof notes !== "string" || !notes.trim() || notes.trim().length > 2000) {
     return response.status(422).json({ error:"INVALID_REPORT", message:"Choose an issue type and enter notes (up to 2,000 characters)." });
   }
   try {
