@@ -159,7 +159,7 @@ try {
       topbarThemeToggle?.after(topbarUser);
     }
     topbarUser.innerHTML = `<span class="tech-avatar" aria-hidden="true">${esc(initials)}</span><span><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></span>`;
-    const links = [["/homepage", "Overview"], ["/rentalform", "Rent a car"], ["/rentaldetails", "My reservation"], ["/manager", "Manager inbox"], ["/staff", "Staff desk"], ["/technician", "Technician inbox"]];
+    const links = [["/homepage", "Overview"], ["/rentalform", "Rent a car"], ["/rentaldetails", "My reservation"], ["/staff", "Staff desk"], ["/technician", "Technician inbox"], ["/manager", "Manager inbox"]];
     if (user.role === "ADMIN") { try { links.push([await api.getAdminDashboardPath(), "Admin dashboard"]); } catch {} }
     document.querySelector(".workflow-nav").innerHTML = links.map(([href, label]) => `<a class="${href === "/manager" ? "is-active" : ""}" href="${esc(href)}">${esc(label)}</a>`).join("");
     document.querySelector(".mobile-menu").addEventListener("click", () => document.querySelector(".workflow-nav").classList.toggle("is-open"));

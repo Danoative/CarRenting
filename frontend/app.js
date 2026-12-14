@@ -10,7 +10,7 @@ const app = document.querySelector("#app");
 const modalRoot = document.querySelector("#modal-root");
 const toastRoot = document.querySelector("#toast-root");
 const THEME_KEY = "velora-theme";
-const MIN_RENTAL_HOURS = 2;
+
 let adminRefreshTimer = null;
 let feedbackRefreshStop = null;
 let carFilterTimer = null;
@@ -82,6 +82,14 @@ function formatDate(value, withTime = false) {
       minute: "2-digit"
     } : {}),
   }).format(date);
+}
+
+function formatReservationDate(value) {
+  if (!value) return "-";
+  const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) return `${match[3]}/${match[2]}/${match[1]}`;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
 function todayDateInput() {
@@ -549,7 +557,7 @@ function renderAccountRentalHistory(rentals) {
           <span class="status-pill status-${escapeHtml(rental.status.toLowerCase())}">${escapeHtml(rental.status)}</span>
         </div>
         <p>${escapeHtml(rental.carModel || rental.carId)}</p>
-        <small>${escapeHtml(formatDate(rental.start, true))} – ${escapeHtml(formatDate(rental.end, true))}</small>
+        <small>${escapeHtml(formatReservationDate(rental.start))} – ${escapeHtml(formatReservationDate(rental.end))}</small>
         <span class="account-history-expand-label">View reservation details</span>
       </summary>
       <dl class="account-rental-details">
@@ -559,11 +567,11 @@ function renderAccountRentalHistory(rentals) {
         </div>
         <div>
           <dt>Pickup</dt>
-          <dd>${escapeHtml(formatDate(rental.start, true))}${rental.pickupArea ? ` · ${escapeHtml(rental.pickupArea)}` : ""}</dd>
+          <dd>${escapeHtml(formatReservationDate(rental.start))}${rental.pickupArea ? ` · ${escapeHtml(rental.pickupArea)}` : ""}</dd>
         </div>
         <div>
           <dt>Return</dt>
-          <dd>${escapeHtml(formatDate(rental.end, true))}${rental.returnArea ? ` · ${escapeHtml(rental.returnArea)}` : ""}</dd>
+          <dd>${escapeHtml(formatReservationDate(rental.end))}${rental.returnArea ? ` · ${escapeHtml(rental.returnArea)}` : ""}</dd>
         </div>
         <div>
           <dt>Transaction</dt>
@@ -726,9 +734,9 @@ function renderLogin() {
         </form>
         <div class="demo-hint">
           <strong>Demo access</strong>
-          <span>Admin: admin@velora.test</span>
-          <span>Customer: demo@velora.test</span>
-          <span>Use the shared password configured when demo accounts were seeded.</span>
+          <span>Admin: admin@velora.test / demo_admin</span>
+          <span>Customer: demo@velora.test / demo_customer</span>
+          <span>Manager, staff, and technician: use demo_password.</span>
         </div>
       </div>`,
   );
@@ -788,7 +796,7 @@ function renderRentalForm() {
       availableCars[0]?.id || "";
   window.__selectedCarId = selectedId;
   return shell(
-      `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Plan your drive</span><h1>Reserve a car<br /><em>that fits the day.</em></h1><p>Tell us who is driving, choose a car, and set a window of at least two hours.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap booking-layout"><form id="rental-form" class="booking-form"><div class="form-section"><div class="form-section-title"><span class="step-number">01</span><div><h2>Driver details</h2><p>All fields marked with * are required.</p></div></div><div class="form-grid"><label>Driver license ID *<input name="driverLicenseId" required placeholder="e.g. B2-884193" /></label><label>Driver class *<select name="driverClass" required><option value="">Select class</option><option>B1</option><option>B2</option></select></label><label>Full name *<input name="fullName" value="${escapeHtml(user.name)}" required /></label><label>Phone number *<input name="phone" value="${escapeHtml(user.phone || "")}" required placeholder="+84 ..." /></label><label>Email address *<input type="email" name="email" value="${escapeHtml(user.email)}" required /></label><label>Nationality *<input name="nationality" value="Vietnamese" required /></label><label class="span-2">Address *<input name="address" required placeholder="Street, district, city" /></label><label>Birth year *<input type="number" name="birthYear" min="1900" max="${new Date().getFullYear() - 18}" placeholder="1998" required /><small class="field-hint">Drivers must be at least 18.</small></label></div></div><div class="form-section"><div class="form-section-title"><span class="step-number">02</span><div><h2>Choose a car</h2><p>Only available cars can be reserved.</p></div><button type="button" class="button button-small button-outline section-action" data-action="open-car-table">View availability ${icons.arrow}</button></div><div class="car-select-grid">${bookingCarOptions(selectedId)}</div><input type="hidden" name="carId" id="selected-car" value="${selectedId}" required /><div class="selected-car-summary" id="selected-car-summary">${selectedCarSummary(selectedId)}</div></div><div class="form-section"><div class="form-section-title"><span class="step-number">03</span><div><h2>Rental window</h2><p>We need at least two hours between pickup and return.</p></div></div><div class="form-grid date-grid"><label>Rental start *<input type="datetime-local" name="start" min="${todayDateInput()}T08:00" required /></label><label>Rental end *<input type="datetime-local" name="end" required /></label></div><div class="validation-note">${icons.check}<span>Times are entered in ${escapeHtml(localTimeZone())} and sent with timezone information. Time conflicts are checked before payment. Same-day pickup is available from 08:00 to 22:00.</span></div></div><div class="booking-submit-row"><span>You'll confirm payment on the next step.</span><button class="button" type="submit">Continue to payment ${icons.arrow}</button></div></form><aside class="booking-aside"><div class="aside-card"><span class="eyebrow">Your checklist</span><ul class="check-list"><li>${icons.check}<span>Valid B1 or B2 driving license</span></li><li>${icons.check}<span>Driver is 18 years or older</span></li><li>${icons.check}<span>Rental window is longer than 2 hours</span></li><li>${icons.check}<span>One active reservation per account</span></li></ul></div><div class="aside-card aside-card-soft"><span class="eyebrow">Need a hand?</span><p>Our team is available every day from 08:00 to 22:00.</p><a class="card-link" href="mailto:hello@velora.test">hello@velora.test ${icons.arrow}</a></div></aside></section>`,
+      `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Plan your drive</span><h1>Reserve a car<br /><em>that fits the day.</em></h1><p>Tell us who is driving, choose a car, and select pickup and return dates.</p></div><div class="page-hero-mark">${icons.car}</div></section><section class="section-wrap booking-layout"><form id="rental-form" class="booking-form"><div class="form-section"><div class="form-section-title"><span class="step-number">01</span><div><h2>Driver details</h2><p>All fields marked with * are required.</p></div></div><div class="form-grid"><label>Driver license ID *<input name="driverLicenseId" required placeholder="e.g. B2-884193" /></label><label>Driver class *<select name="driverClass" required><option value="">Select class</option><option>B1</option><option>B2</option></select></label><label>Full name *<input name="fullName" value="${escapeHtml(user.name)}" required /></label><label>Phone number *<input name="phone" value="${escapeHtml(user.phone || "")}" required placeholder="+84 ..." /></label><label>Email address *<input type="email" name="email" value="${escapeHtml(user.email)}" required /></label><label>Nationality *<input name="nationality" value="Vietnamese" required /></label><label class="span-2">Address *<input name="address" required placeholder="Street, district, city" /></label><label>Birth year *<input type="number" name="birthYear" min="1900" max="${new Date().getFullYear() - 18}" placeholder="1998" required /><small class="field-hint">Drivers must be at least 18.</small></label></div></div><div class="form-section"><div class="form-section-title"><span class="step-number">02</span><div><h2>Choose a car</h2><p>Only available cars can be reserved.</p></div><button type="button" class="button button-small button-outline section-action" data-action="open-car-table">View availability ${icons.arrow}</button></div><div class="car-select-grid">${bookingCarOptions(selectedId)}</div><input type="hidden" name="carId" id="selected-car" value="${selectedId}" required /><div class="selected-car-summary" id="selected-car-summary">${selectedCarSummary(selectedId)}</div></div><div class="form-section"><div class="form-section-title"><span class="step-number">03</span><div><h2>Rental dates</h2><p>Choose pickup and return dates.</p></div></div><div class="form-grid date-grid"><label>Pickup date *<input type="date" lang="en-GB" name="start" min="${todayDateInput()}" required /></label><label>Return date *<input type="date" lang="en-GB" name="end" required /></label></div><div class="validation-note">${icons.check}<span>Dates use DD/MM/YYYY. The return date must be after pickup.</span></div></div><div class="booking-submit-row"><span>You'll confirm payment on the next step.</span><button class="button" type="submit">Continue to payment ${icons.arrow}</button></div></form><aside class="booking-aside"><div class="aside-card"><span class="eyebrow">Your checklist</span><ul class="check-list"><li>${icons.check}<span>Valid B1 or B2 driving license</span></li><li>${icons.check}<span>Driver is 18 years or older</span></li><li>${icons.check}<span>Return date is after pickup</span></li><li>${icons.check}<span>One active reservation per account</span></li></ul></div><div class="aside-card aside-card-soft"><span class="eyebrow">Need a hand?</span><p>Our team is available every day from 08:00 to 22:00.</p><a class="card-link" href="mailto:hello@velora.test">hello@velora.test ${icons.arrow}</a></div></aside></section>`,
       "/rentalform",
   );
 }
@@ -854,7 +862,7 @@ function renderPayment() {
         "/rentalform",
     );
   return shell(
-      `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Almost there</span><h1>Confirm your<br /><em>rental details.</em></h1><p>This is a dummy payment flow for the class project. No real charge will be made.</p></div><div class="page-hero-mark">${icons.spark}</div></section><section class="section-wrap payment-layout"><form id="payment-form" class="payment-form"><div class="form-section"><div class="form-section-title"><span class="step-number">04</span><div><h2>Payment method</h2><p>Choose how you would like to settle the rental.</p></div></div><div class="payment-methods"><label class="payment-method is-selected"><input type="radio" name="paymentMethod" value="Credit Card" checked /><span class="payment-icon">▣</span><span><strong>Credit / debit card</strong><small>Visa, Mastercard, JCB</small></span><span></span></label><label class="payment-method"><input type="radio" name="paymentMethod" value="Mobile Banking" /><span class="payment-icon">⌁</span><span><strong>Mobile banking</strong><small>VietQR and supported banks</small></span><span></span></label><label class="payment-method" data-cash-method hidden><input type="radio" name="paymentMethod" value="Cash" disabled /><span class="payment-icon">₫</span><span><strong>Cash</strong><small>Pay at pickup or after your rental</small></span><span></span></label></div><div class="payment-timing"><span>When would you like to pay?</span><label><input type="radio" name="paymentTiming" value="Pay in advance" checked /> Pay in advance</label><label><input type="radio" name="paymentTiming" value="Pay in person" /> Pay in person</label><label><input type="radio" name="paymentTiming" value="Pay after rent" /> Pay after rent</label></div></div><div class="booking-submit-row"><span>${icons.shield} Secure dummy checkout</span><button class="button" type="submit">Confirm reservation ${icons.arrow}</button></div></form><aside class="payment-summary"><span class="eyebrow">Reservation summary</span><h3>${escapeHtml(draft.carModel || "Your selected car")}</h3><div class="summary-line"><span>Driver</span><strong>${escapeHtml(draft.fullName)}</strong></div><div class="summary-line"><span>Pickup</span><strong>${formatDate(draft.start, true)}</strong></div><div class="summary-line"><span>Return</span><strong>${formatDate(draft.end, true)}</strong></div><div class="summary-total"><span>Estimated total</span><strong>${formatMoney(draft.estimatedTotal)}</strong></div><p class="summary-note">Final pricing is calculated by the backend from the confirmed rental duration.</p></aside></section>`,
+      `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Almost there</span><h1>Confirm your<br /><em>rental details.</em></h1><p>This is a dummy payment flow for the class project. No real charge will be made.</p></div><div class="page-hero-mark">${icons.spark}</div></section><section class="section-wrap payment-layout"><form id="payment-form" class="payment-form"><div class="form-section"><div class="form-section-title"><span class="step-number">04</span><div><h2>Payment method</h2><p>Choose how you would like to settle the rental.</p></div></div><div class="payment-methods"><label class="payment-method is-selected"><input type="radio" name="paymentMethod" value="Credit Card" checked /><span class="payment-icon">▣</span><span><strong>Credit / debit card</strong><small>Visa, Mastercard, JCB</small></span><span></span></label><label class="payment-method"><input type="radio" name="paymentMethod" value="Mobile Banking" /><span class="payment-icon">⌁</span><span><strong>Mobile banking</strong><small>VietQR and supported banks</small></span><span></span></label><label class="payment-method" data-cash-method hidden><input type="radio" name="paymentMethod" value="Cash" disabled /><span class="payment-icon">₫</span><span><strong>Cash</strong><small>Cash payment</small></span><span></span></label></div><div class="payment-timing"><span>When would you like to pay?</span><label><input type="radio" name="paymentTiming" value="Pay in advance" checked /> Pay in advance</label><label><input type="radio" name="paymentTiming" value="Pay in person" /> Pay in person</label><label><input type="radio" name="paymentTiming" value="Pay after rent" /> Pay after rent</label></div></div><div class="booking-submit-row"><span>${icons.shield} Secure dummy checkout</span><button class="button" type="submit">Confirm reservation ${icons.arrow}</button></div></form><aside class="payment-summary"><span class="eyebrow">Reservation summary</span><h3>${escapeHtml(draft.carModel || "Your selected car")}</h3><div class="summary-line"><span>Driver</span><strong>${escapeHtml(draft.fullName)}</strong></div><div class="summary-line"><span>Pickup</span><strong>${formatReservationDate(draft.start)}</strong></div><div class="summary-line"><span>Return</span><strong>${formatReservationDate(draft.end)}</strong></div><div class="summary-total"><span>Estimated total</span><strong>${formatMoney(draft.estimatedTotal)}</strong></div><p class="summary-note">Final pricing is calculated by the backend from the confirmed rental duration.</p></aside></section>`,
       "/payment",
   );
 }
@@ -886,7 +894,7 @@ async function renderRentalDetails() {
               1 :
               0;
   return shell(
-      `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Your reservation</span><h1>One trip,<br /><em>beautifully organized.</em></h1><p>Everything you need for pickup is below. Keep this page handy on the day.</p></div><div class="reservation-status"><span class="status-pill status-${rental.status.toLowerCase()}">${escapeHtml(rental.status)}</span><strong>${escapeHtml(rental.id)}</strong></div></section><section class="section-wrap detail-layout"><div class="detail-main"><div class="reservation-card"><div class="reservation-card-head"><div><span class="eyebrow">Confirmed ride</span><h2>${escapeHtml(rental.carModel)}</h2><p>${escapeHtml(rental.carId)} · Transaction ${escapeHtml(rental.transactionId)}</p></div><div class="car-illustration small-illustration car-sage"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div></div><div class="reservation-roadmap"><div class="reservation-timeline"><div class="roadmap-stop ${tripPhase >= 0 ? "is-complete" : ""}"><span class="timeline-dot"></span><small>PICKUP</small><strong>${formatDate(rental.start, true)}</strong><span>${escapeHtml(rental.address)}</span></div><div class="timeline-line ${tripPhase >= 1 ? "is-complete" : ""}"></div><div class="roadmap-stop ${tripPhase >= 1 ? "is-complete" : ""}"><span class="timeline-dot"></span><small>RETURN</small><strong>${formatDate(rental.end, true)}</strong><span>Parking ${escapeHtml(rental.parkingArea || "A1")}</span></div></div><p class="roadmap-caption">${rental.status === "Finished" ? "Car return confirmed. Thank you." : tripPhase === 0 ? `Pickup scheduled for ${formatDate(rental.start, true)}. Confirm pickup when you have the car.` : tripPhase === 1 ? `Pickup confirmed. Confirm return when you bring the car to Parking ${escapeHtml(rental.parkingArea || "A1")}.` : `Car return confirmed. Thank you.`}</p>${rental.status === "Waiting" ? `<button class="button button-small" data-action="confirm-car-pickup" data-rental-id="${escapeHtml(rental.id)}">Confirm car picked up</button>` : rental.status === "Picked up" ? `<button class="button button-small" data-action="confirm-car-return" data-rental-id="${escapeHtml(rental.id)}">Confirm car returned</button>` : ""}</div><div class="reservation-card-footer"><span>${icons.shield} Driver details verified at pickup</span><button class="button button-small button-danger-outline" data-action="cancel-rental" data-rental-id="${rental.id}">Cancel reservation</button></div></div><div class="detail-info-grid"><div class="detail-info-card"><span class="eyebrow">Driver details</span><dl><div><dt>Full name</dt><dd>${escapeHtml(rental.fullName)}</dd></div><div><dt>License</dt><dd>${escapeHtml(rental.driverLicenseId)} · ${escapeHtml(rental.driverClass)}</dd></div><div><dt>Phone</dt><dd>${escapeHtml(rental.phone)}</dd></div><div><dt>Nationality</dt><dd>${escapeHtml(rental.nationality)}</dd></div></dl></div><div class="detail-info-card"><span class="eyebrow">Payment details</span><dl><div><dt>Method</dt><dd>${escapeHtml(rental.paymentMethod)}</dd></div><div><dt>Timing</dt><dd>${escapeHtml(rental.paymentTiming)}</dd></div><div><dt>Transaction</dt><dd>${escapeHtml(rental.transactionId)}</dd></div><div><dt>Total</dt><dd>${formatMoney(rental.total || rental.estimatedTotal)}</dd></div></dl></div></div></div><aside class="detail-aside"><div class="aside-card"><span class="eyebrow">Pickup guide</span><ul class="check-list"><li>${icons.check}<span>Bring your original driving license.</span></li><li>${icons.check}<span>Arrive 15 minutes before pickup.</span></li><li>${icons.check}<span>Show transaction ${escapeHtml(rental.transactionId)}.</span></li></ul></div></aside></section>`,
+      `<section class="page-hero section-wrap compact-page-hero"><div><span class="eyebrow">Your reservation</span><h1>One trip,<br /><em>beautifully organized.</em></h1><p>Everything you need for pickup is below. Keep this page handy on the day.</p></div><div class="reservation-status"><span class="status-pill status-${rental.status.toLowerCase()}">${escapeHtml(rental.status)}</span><strong>${escapeHtml(rental.id)}</strong></div></section><section class="section-wrap detail-layout"><div class="detail-main"><div class="reservation-card"><div class="reservation-card-head"><div><span class="eyebrow">Confirmed ride</span><h2>${escapeHtml(rental.carModel)}</h2><p>${escapeHtml(rental.carId)} · Transaction ${escapeHtml(rental.transactionId)}</p></div><div class="car-illustration small-illustration car-sage"><div class="car-surface"></div><div class="car-body"><span class="car-window"></span><span class="car-window car-window-right"></span><i class="wheel wheel-left"></i><i class="wheel wheel-right"></i></div></div></div><div class="reservation-roadmap"><div class="reservation-timeline"><div class="roadmap-stop ${tripPhase >= 0 ? "is-complete" : ""}"><span class="timeline-dot"></span><small>PICKUP</small><strong>${formatReservationDate(rental.start)}</strong><span>${escapeHtml(rental.address)}</span></div><div class="timeline-line ${tripPhase >= 1 ? "is-complete" : ""}"></div><div class="roadmap-stop ${tripPhase >= 1 ? "is-complete" : ""}"><span class="timeline-dot"></span><small>RETURN</small><strong>${formatReservationDate(rental.end)}</strong><span>Parking ${escapeHtml(rental.returnArea || rental.pickupArea || rental.parkingArea || "A1")}</span></div></div><p class="roadmap-caption">${rental.status === "Finished" ? "Car return confirmed. Thank you." : tripPhase === 0 ? `Pickup scheduled for ${formatReservationDate(rental.start)}. Confirm pickup when you have the car.` : tripPhase === 1 ? `Pickup confirmed. Confirm return when you bring the car to Parking ${escapeHtml(rental.returnArea || rental.pickupArea || rental.parkingArea || "A1")}.` : `Car return confirmed. Thank you.`}</p>${rental.status === "Waiting" ? `<button class="button button-small" data-action="confirm-car-pickup" data-rental-id="${escapeHtml(rental.id)}">Confirm car picked up</button>` : rental.status === "Picked up" ? `<button class="button button-small" data-action="confirm-car-return" data-rental-id="${escapeHtml(rental.id)}">Confirm car returned</button>` : ""}</div><div class="reservation-card-footer"><span>${icons.shield} Driver details verified at pickup</span><button class="button button-small button-danger-outline" data-action="cancel-rental" data-rental-id="${rental.id}">Cancel reservation</button></div></div><div class="detail-info-grid"><div class="detail-info-card"><span class="eyebrow">Driver details</span><dl><div><dt>Full name</dt><dd>${escapeHtml(rental.fullName)}</dd></div><div><dt>License</dt><dd>${escapeHtml(rental.driverLicenseId)} · ${escapeHtml(rental.driverClass)}</dd></div><div><dt>Phone</dt><dd>${escapeHtml(rental.phone)}</dd></div><div><dt>Nationality</dt><dd>${escapeHtml(rental.nationality)}</dd></div></dl></div><div class="detail-info-card"><span class="eyebrow">Payment details</span><dl><div><dt>Method</dt><dd>${escapeHtml(rental.paymentMethod)}</dd></div><div><dt>Timing</dt><dd>${escapeHtml(rental.paymentTiming)}</dd></div><div><dt>Transaction</dt><dd>${escapeHtml(rental.transactionId)}</dd></div><div><dt>Total</dt><dd>${formatMoney(rental.total || rental.estimatedTotal)}</dd></div></dl></div></div></div><aside class="detail-aside"><div class="aside-card"><span class="eyebrow">Pickup guide</span><ul class="check-list"><li>${icons.check}<span>Bring your original driving license.</span></li><li>${icons.check}<span>Arrive 15 minutes before pickup.</span></li><li>${icons.check}<span>Show transaction ${escapeHtml(rental.transactionId)}.</span></li></ul></div></aside></section>`,
       "/rentaldetails",
   );
 }
@@ -1009,19 +1017,16 @@ function rentalFieldError(form, field) {
     const start = new Date(startValue);
     const end = new Date(endValue);
     if (name === "start" && !Number.isFinite(start.getTime())) {
-      return "Enter a valid pickup time.";
+      return "Enter a valid pickup date.";
     }
     if (name === "end" && !Number.isFinite(end.getTime())) {
-      return "Enter a valid return time.";
+      return "Enter a valid return date.";
     }
     if (!startValue || !endValue) return "";
     if (start >= end) {
       return name === "start" ?
           "Pickup must be before the return time." :
           "Return must be after the pickup time.";
-    }
-    if (end - start <= MIN_RENTAL_HOURS * 60 * 60 * 1000) {
-      return "The rental must last longer than two hours.";
     }
   }
 
@@ -1452,7 +1457,7 @@ function adminPanel(data, tab) {
                 ${escapeHtml(rental.carModel)}
                 <small class="table-subtext">${escapeHtml(rental.carId)}</small>
               </td>
-              <td>${formatDate(rental.start)} – ${formatDate(rental.end)}</td>
+            <td>${formatReservationDate(rental.start)} – ${formatReservationDate(rental.end)}</td>
               <td>
                 ${formatMoney(rental.total)}
                 <small class="table-subtext">${escapeHtml(rental.paymentMethod)}</small>
@@ -1672,7 +1677,7 @@ function handleForm(form) {
     if (!validateRentalForm(form)) return;
     const start = new Date(form.start.value);
     const end = new Date(form.end.value);
-    const duration = (end - start) / 3600000;
+    const duration = (end - start) / 86400000;
     const car = (window.__bookingCars || []).find(
         (item) => item.id === form.carId.value,
     );
@@ -1680,8 +1685,8 @@ function handleForm(form) {
       return showToast("Choose a car that is currently available.", "error");
     }
     const draft = Object.fromEntries(new FormData(form).entries());
-    draft.start = start.toISOString();
-    draft.end = end.toISOString();
+    draft.start = form.start.value;
+    draft.end = form.end.value;
     draft.carModel = car.model;
     draft.estimatedTotal = Math.ceil(duration / 24) * car.rate;
     saveDraft(draft);
@@ -1719,9 +1724,9 @@ function syncPaymentChoices(form) {
     if (cashOnly) input.checked = false;
   });
   if (cashLabel && cashInput) {
-    cashLabel.hidden = !cashOnly;
-    cashInput.disabled = !cashOnly;
-    cashInput.checked = cashOnly;
+    cashLabel.hidden = false;
+    cashInput.disabled = false;
+    if (cashOnly) cashInput.checked = true;
   }
   form.querySelectorAll(".payment-method").forEach((label) => {
     label.classList.toggle("is-selected", Boolean(label.querySelector("input")?.checked));
@@ -1973,7 +1978,7 @@ function bindGlobalEvents() {
               )
               .join(
                   "",
-              )}</select></label><label>Rental start (${escapeHtml(localTimeZone())})<input type="datetime-local" name="start" value="${local(start)}" required /></label><label>Rental end (${escapeHtml(localTimeZone())})<input type="datetime-local" name="end" value="${local(end)}" required /></label><button class="button" type="submit">Save reservation</button></form>`,
+              )}</select></label><label>Pickup date<input type="date" lang="en-GB" name="start" value="${start.toISOString().slice(0,10)}" required /></label><label>Return date<input type="date" lang="en-GB" name="end" value="${end.toISOString().slice(0,10)}" required /></label><button class="button" type="submit">Save reservation</button></form>`,
       );
     }
     if (
@@ -2195,8 +2200,8 @@ function bindGlobalEvents() {
     if (event.target.id === "admin-rental-form") {
       try {
         const values = Object.fromEntries(new FormData(event.target));
-        values.start = new Date(values.start).toISOString();
-        values.end = new Date(values.end).toISOString();
+        values.start = values.start;
+        values.end = values.end;
         await api.updateAdminRental(
             event.target.dataset.rentalId,
             values,

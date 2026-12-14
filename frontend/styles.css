@@ -371,6 +371,26 @@ html[data-theme="dark"] .admin-page .transaction-link {
   border-color: #d68e78;
   color: #a05240;
 }
+html[data-theme="light"] .reservation-card-footer .button-danger-outline {
+  background: #fff7f4;
+  border-color: #b95e4e;
+  color: #83372f;
+}
+html[data-theme="light"] .reservation-card-footer .button-danger-outline:hover {
+  background: #fbe9e4;
+  border-color: #934337;
+  color: #702b25;
+}
+html[data-theme="dark"] .reservation-card-footer .button-danger-outline {
+  background: #402522;
+  border-color: #e18b7d;
+  color: #ffd0c8;
+}
+html[data-theme="dark"] .reservation-card-footer .button-danger-outline:hover {
+  background: #582e29;
+  border-color: #f2a092;
+  color: #fff0ed;
+}
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.42;

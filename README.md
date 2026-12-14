@@ -23,15 +23,15 @@ To seed demo accounts:
 1. Install backend dependencies: `npm install --prefix backend`.
 2. Run the account seed: `npm --prefix backend run seed:demo-users`.
 
-All five demo accounts use `DEMO_PASSWORD`, which defaults to `demo1234`. Set a strong value in `backend/.env` before seeding. Running the seed again updates the password for accounts that match the seed's exact demo ID, email, and role, re-enables those demo accounts, and revokes their active sessions; conflicting accounts are left untouched.
+Demo passwords are role-specific: the admin uses `demo_admin`, the customer uses `demo_customer`, and the manager, staff, and technician use `demo_password`. Override these defaults in `backend/.env` with `DEMO_ADMIN_PASSWORD`, `DEMO_CUSTOMER_PASSWORD`, and `DEMO_PASSWORD`, respectively. Each password must be at least 8 characters and no more than 72 bytes. Running the seed again updates the password for accounts that match the seed's exact demo ID, email, and role, re-enables those demo accounts, and revokes their active sessions; conflicting accounts are left untouched.
 
-| Role | Email |
-| --- | --- |
-| Admin | `admin@velora.test` |
-| Manager | `manager@velora.test` |
-| Staff | `staff@velora.test` |
-| Technician | `technician@velora.test` |
-| Customer | `demo@velora.test` |
+| Role | Email | Default password |
+| --- | --- | --- |
+| Admin | `admin@velora.test` | `demo_admin` |
+| Manager | `manager@velora.test` | `demo_password` |
+| Staff | `staff@velora.test` | `demo_password` |
+| Technician | `technician@velora.test` | `demo_password` |
+| Customer | `demo@velora.test` | `demo_customer` |
 
 These credentials are for local demos only.
 

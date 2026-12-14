@@ -6,7 +6,12 @@ import { startLiveRefresh } from "/liveRefresh.js";
 
 const allowed = ["STAFF", "ADMIN", "MANAGER"];
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-const date = (value) => new Date(value).toLocaleString([], { dateStyle:"medium", timeStyle:"short" });
+const date = (value) => {
+  const match = String(value ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) return `${match[3]}/${match[2]}/${match[1]}`;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "-" : new Intl.DateTimeFormat("en-GB", { day:"2-digit", month:"2-digit", year:"numeric", timeZone:"UTC" }).format(parsed);
+};
 const isReturnDue = (value) => new Date(value).setHours(0, 0, 0, 0) <= new Date().setHours(0, 0, 0, 0);
 const THEME_KEY = "velora-theme";
 const themeIcon = (dark) => dark

@@ -66,8 +66,9 @@ CREATE TABLE rentals (
   nationality VARCHAR(80) NOT NULL,
   address VARCHAR(255) NOT NULL,
   birth_year SMALLINT UNSIGNED NOT NULL,
-  rental_start DATETIME NOT NULL,
-  rental_end DATETIME NOT NULL,
+  -- Calendar dates stored as YYYY-MM-DD; the frontend displays DD/MM/YYYY.
+  rental_start DATE NOT NULL,
+  rental_end DATE NOT NULL,
   payment_method VARCHAR(50) NOT NULL,
   payment_timing ENUM('Pay in advance', 'Pay in person', 'Pay after rent') NOT NULL,
   total_amount DECIMAL(12, 0) NOT NULL,

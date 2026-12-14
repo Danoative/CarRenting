@@ -42,8 +42,8 @@ async function renderNavigation(user) {
     ["/rentaldetails", "My reservation"],
   ];
   if (["STAFF", "MANAGER", "ADMIN"].includes(user.role)) links.push(["/staff", "Staff desk"]);
-  if (["MANAGER", "ADMIN"].includes(user.role)) links.push(["/manager", "Manager inbox"]);
   if (["TECHNICIAN", "MANAGER", "ADMIN"].includes(user.role)) links.push(["/technician", "Technician inbox"]);
+  if (["MANAGER", "ADMIN"].includes(user.role)) links.push(["/manager", "Manager inbox"]);
   if (user.role === "ADMIN") {
     try { links.push([await api.getAdminDashboardPath(), "Admin dashboard"]); }
     catch (error) { notice(error.message, true); }
