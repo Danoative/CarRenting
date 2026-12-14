@@ -195,6 +195,7 @@
   background: #f7f4ed;
   box-shadow: inset 3px 0 var(--accent);
 }
+.reservation-state-pills { display: flex; flex: 0 0 auto; flex-direction: column; gap: 5px; }
 .row-avatar {
   align-items: center;
   border-radius: 50%;

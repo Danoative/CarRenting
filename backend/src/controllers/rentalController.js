@@ -31,6 +31,7 @@ function toRentalResponse(row) {
     end: row.rental_end,
     paymentMethod: row.payment_method,
     paymentTiming: row.payment_timing,
+    paymentStatus: row.payment_status,
     total: Number(row.total_amount),
     status: row.status,
     createdAt: row.created_at,

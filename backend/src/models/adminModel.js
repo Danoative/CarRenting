@@ -43,10 +43,18 @@ async function getRentals({ carId = "ALL", status = "ALL", carStatus = "ALL" } =
   const [rows] = await pool.execute(
     `SELECT r.id, r.transaction_id, r.user_id, u.full_name AS user_name,
             r.car_id, c.model AS car_model, r.rental_start, r.rental_end,
-            r.payment_method, r.total_amount, r.status
+            r.payment_method,
+            CASE
+              WHEN r.payment_timing = 'Pay in advance'
+               AND r.payment_method IN ('Credit Card', 'Credit Card / Debit Card', 'Mobile Banking')
+              THEN 'Paid'
+              ELSE t.status
+            END AS payment_status,
+            r.total_amount, r.status
      FROM rentals AS r
      JOIN users AS u ON u.id = r.user_id
      JOIN cars AS c ON c.id = r.car_id
+     LEFT JOIN transactions AS t ON t.rental_id = r.id
      WHERE (? = 'ALL' OR r.car_id = ?)
        AND (? = 'ALL' OR r.status = ?)
        AND (? = 'ALL' OR c.status = ?)
@@ -57,7 +65,7 @@ async function getRentals({ carId = "ALL", status = "ALL", carStatus = "ALL" } =
     id: row.id, transactionId: row.transaction_id, userId: row.user_id,
     userName: row.user_name, carId: row.car_id, carModel: row.car_model,
     start: row.rental_start, end: row.rental_end,
-    paymentMethod: row.payment_method, total: Number(row.total_amount), status: row.status,
+    paymentMethod: row.payment_method, paymentStatus: row.payment_status, total: Number(row.total_amount), status: row.status,
   }));
 }
 

@@ -6,7 +6,13 @@ async function listStaffRentals(request, response, next) {
       r.car_id, c.model AS car_model, c.license_plate, c.parking_area, r.driver_license_id,
       r.driver_class, r.full_name, r.phone, r.email, r.nationality, r.address, r.birth_year,
       r.rental_start, r.rental_end, r.payment_method, r.payment_timing, r.total_amount,
-      r.status, r.pickup_confirmed_at, r.returned_confirmed_at, t.status AS payment_status
+      r.status, r.pickup_confirmed_at, r.returned_confirmed_at,
+      CASE
+        WHEN r.payment_timing = 'Pay in advance'
+         AND r.payment_method IN ('Credit Card', 'Credit Card / Debit Card', 'Mobile Banking')
+        THEN 'Paid'
+        ELSE t.status
+      END AS payment_status
       FROM rentals r JOIN users u ON u.id = r.user_id JOIN cars c ON c.id = r.car_id
       LEFT JOIN transactions t ON t.rental_id = r.id
       WHERE NOT EXISTS (

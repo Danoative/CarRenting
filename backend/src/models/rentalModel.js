@@ -23,6 +23,12 @@ async function findActiveRentalByUserId(userId, db = pool) {
        r.rental_end,
        r.payment_method,
        r.payment_timing,
+       CASE
+         WHEN r.payment_timing = 'Pay in advance'
+          AND r.payment_method IN ('Credit Card', 'Credit Card / Debit Card', 'Mobile Banking')
+         THEN 'Paid'
+         ELSE t.status
+       END AS payment_status,
        r.total_amount,
        r.status,
        r.created_at,
@@ -30,6 +36,7 @@ async function findActiveRentalByUserId(userId, db = pool) {
        r.returned_confirmed_at
      FROM rentals AS r
      JOIN cars AS c ON c.id = r.car_id
+     LEFT JOIN transactions AS t ON t.rental_id = r.id
      WHERE r.user_id = ?
        AND r.status IN ('Waiting', 'Picked up')
      ORDER BY r.created_at DESC, r.id DESC
@@ -62,6 +69,12 @@ async function findRentalHistoryByUserId(userId, db = pool) {
        r.rental_end,
        r.payment_method,
        r.payment_timing,
+       CASE
+         WHEN r.payment_timing = 'Pay in advance'
+          AND r.payment_method IN ('Credit Card', 'Credit Card / Debit Card', 'Mobile Banking')
+         THEN 'Paid'
+         ELSE t.status
+       END AS payment_status,
        r.total_amount,
        r.status,
        r.created_at,
@@ -69,6 +82,7 @@ async function findRentalHistoryByUserId(userId, db = pool) {
        r.returned_confirmed_at
      FROM rentals AS r
      LEFT JOIN cars AS c ON c.id = r.car_id
+     LEFT JOIN transactions AS t ON t.rental_id = r.id
      WHERE r.user_id = ?
      ORDER BY r.created_at DESC, r.id DESC`,
     [userId],
